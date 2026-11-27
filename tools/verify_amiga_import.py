@@ -23,11 +23,9 @@ def main():
   run([a.build/'slamimport','--adf',partial,work/'reject'],False);assert not (work/'reject').exists()
   for table in ['mean','pirate','space','demon']:
    data=out/table;prepared=data/(table+'-prepared');trace=work/(table+'.json')
-   source=json.loads((ROOT/f'build/reborn-playtest/{table}/primary-{"input" if table=="mean" else "oracle"}.json').read_text())
+   source=json.loads((ROOT/f'build/reborn-playtest/{table}/primary-oracle.json').read_text())
    replay=work/'replay.json';replay.write_text(json.dumps({'inputs':source['inputs']}))
-   if table=='mean':
-    command=[a.build/'slamview',data/'MEAN.DAT','--play',prepared,'--trace',ROOT/'packaging/mean-initial.json','--retail-minigame','--trace-output',trace,'--realtime-steps',str(a.ticks),'--frames',str(a.ticks//4+1)]
-   elif table=='pirate':
+   if table=='pirate':
     command=[a.build/'slamview',data/'PIRATE.DAT','--pirate-play',prepared,'--trace-output',trace,'--frames',str(a.ticks//4)]
    else:
     command=[a.build/'slamslice',table,prepared,data/(table.upper()+'.DAT'),'--trace',trace,'--frames',str(a.ticks//4),'--presentation']

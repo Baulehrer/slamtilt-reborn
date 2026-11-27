@@ -1,4 +1,3 @@
-#include "assets/mean_lamps.h"
 #include "assets/table_lamps.h"
 #include <array>
 #include <fstream>
@@ -100,20 +99,11 @@ int main(int argc, char **argv) {
                     lamps.front().width == 32 && lamps.front().height == 15 &&
                     lamps.back().x == 272 && lamps.back().y == 52,
                 "Original Pirate lamp anchors changed");
-      const auto mean = definition.id == "mean"
-                            ? slam::load_mean_lamps(dat, table)
-                            : std::vector<slam::MeanLampFrames>{};
       for (unsigned i = 0; i < lamps.size(); ++i) {
         const auto &lamp = lamps[i];
         const auto pixels = std::size_t(lamp.width) * lamp.height;
         require(lamp.mask.size() == pixels && lamp.frame(image) == 0,
                 "Original lamp initial state/mask size changed");
-        if (!mean.empty())
-          require(lamp.x == mean[i].x && lamp.y == mean[i].y &&
-                      lamp.width == mean[i].width &&
-                      lamp.height == mean[i].height &&
-                      lamp.mask == mean[i].mask && lamp.rgba == mean[i].rgba,
-                  "Generic parser differs from existing Mean lamp assets");
         for (unsigned on = 0; on < 2; ++on) {
           const auto &rgba = lamp.rgba[on];
           require(rgba.size() == pixels * 4, "Invalid decoded lamp RGBA size");

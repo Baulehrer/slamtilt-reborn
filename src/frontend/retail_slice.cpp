@@ -66,6 +66,8 @@ int main(int argc,char** argv){
   if(replay_only&&replay.empty())throw std::runtime_error("--replay-only requires --replay");
   slam::infer_asset_source(dat_path.parent_path());
   auto definition=slam::load_table_definition_for_data(slam::default_table_profiles(),table,dat_path);
+  if(table=="mean"&&!std::filesystem::is_regular_file(prepared/"summary.json"))
+   throw std::runtime_error("Mean Machines data was imported by an older version. Please re-import your original data (F2).");
   auto metadata=read_json(prepared/"summary.json");
   if(metadata.at("build_sha256")!=definition.geometry_build.executable_sha256||metadata.at("dat_sha256")!=definition.geometry.dat_sha256)throw std::runtime_error("Unsupported original table context");
   slam::PirateStepLift m;

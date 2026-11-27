@@ -1609,3 +1609,10 @@ Browser HTML: Vivaldi 4x4 canvas collapse fixed by explicit stage-filling CSS. C
 - Highscores: the native `mean-highscores.json` is migrated once into the original 50-byte table (backup `*.native-backup`), and the fallback never overwrites the migrated file.
 - Amiga: `mean-original-amiga-v2-startup.json` (from `build_amiga_profiles.py`) gives Amiga imports the same original context. With ADF-converted data, all 12001 ball states match the Windows original over the full game.
 - OPEN: the native rebuild and its tests have not been removed yet.
+
+## 2026-11-28 Native Mean rebuild retired
+- Removed `MeanSimulation`, about 150 native Mean rule/physics/DMD modules, the Mean minigame/ball-pair/normal lifts and about 240 rebuild-specific tests. `slamview` now only hosts `--pirate-play`; `tools/slamplay` starts `slamslice mean`.
+- Older Mean imports (without `summary.json`) get an explicit re-import message.
+- Acceptance tests (DAT-only, Retail import, Amiga) compare Mean like Space/Demon against an Original reference play (`build/reborn-playtest/mean/primary-oracle.json`, 4000 steps; generated with `tools/reborn_retail_oracle.py --table mean`). `mean_package_acceptance` (old Mean single package) was removed.
+- Full suite: 247 of 252 pass. The five failures existed before: three old RC package archives and two tracker experiments.
+- Earlier entries in this file about the native Mean rebuild are historical.

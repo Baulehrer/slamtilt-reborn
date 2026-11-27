@@ -7,7 +7,7 @@ from pirate_adventure_oracle import Original,ROOT,compact,digest
 from space_audio_oracle import SERVICES
 from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import UC_X86_REG_EAX,UC_X86_REG_EDX,UC_X86_REG_EBX
-PREP={'pirate':'pirate-complete-game-lamps-ready','space':'space-full-game','demon':'demon-full-game'}
+PREP={'pirate':'pirate-complete-game-lamps-ready','space':'space-full-game','demon':'demon-full-game','mean':'mean-full-game'}
 def apply(m,e):
  scan=e.get('scan',dict(enter=0x1c,left=0x2a,right=0x36,new_game=0x3b).get(e['action']))
  m.run(0x40404c,0 if e['down']else 1,scan)
@@ -71,6 +71,7 @@ def generate(table,steps,variant,output,track=False):
  source=json.loads((ROOT/'analysis/traces/pirate-complete-game.json'if table=='pirate'else prepared/'summary.json').read_text());t.update(build_sha256=source['build_sha256'],dat_sha256=source['dat_sha256'],context_hashes=source['context_hashes'],keyboard_bindings=keyboard_bindings,configured_image_sha256=configured_context_sha256,canonical_reset_verified_before_input_configuration=True)
  output.parent.mkdir(parents=True,exist_ok=True);output.write_bytes(compact(t)+b'\n')
  boundary=ROOT/'analysis/reborn-gameplay-boundary.json';sources={}
+ if table=='mean':return t  # Release-bound boundary covers the Reborn 1.4 tables only.
  if boundary.exists():sources=json.loads(boundary.read_text()).get('sources',{})
  sources[str(output.relative_to(ROOT))]=dict(sha256=digest(output.read_bytes()),table=table,steps=steps,variant=variant,edges=t['executed_call_edges'])
  totals=Counter()

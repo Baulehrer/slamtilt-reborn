@@ -103,23 +103,11 @@ inline fs::path runtime_executable(const fs::path& bin, const char* name) {
 }
 inline std::vector<std::string>
 launch_arguments(const Table &t, unsigned selected, const fs::path &bin,
-                 const fs::path &initial, unsigned frames) {
+                 const fs::path & /*initial*/, unsigned frames) {
   std::vector<std::string> a;
-  // Mean runs the lifted original code whenever an original Retail context
-  // (summary.json + human-image.bin) was prepared; the native rebuild stays
-  // as fallback for older imports.
-  const bool mean_original = selected == 0 &&
-      fs::is_regular_file(t.location().prepared / "human-image.bin") &&
-      fs::is_regular_file(t.location().prepared / "summary.json");
-  if (selected == 0 && !mean_original)
-    a = {runtime_executable(bin, "slamview").string(),
-         (t.location().data / t.dat).string(),
-         "--play",
-         t.location().prepared.string(),
-         "--trace",
-         initial.string(),
-         "--retail-minigame"};
-  else if (selected == 1)
+  // Mean runs the lifted original code like Space and Demon. Imports from
+  // before 1.5 lack summary.json; slamslice then asks for a re-import.
+  if (selected == 1)
     a = {runtime_executable(bin, "slamview").string(), (t.location().data / t.dat).string(),
          "--pirate-play", t.location().prepared.string()};
   else

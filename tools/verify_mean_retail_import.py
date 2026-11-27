@@ -65,10 +65,10 @@ def main():
     args = parser.parse_args()
     assert args.max_ticks is None or args.max_ticks > 0, '--max-ticks must be positive'
     build = args.build.resolve()
-    importer, menu, view = (build / n for n in ['slamimport', 'slamtilt', 'slamview'])
+    importer, menu, view = (build / n for n in ['slamimport', 'slamtilt', 'slamslice'])
     if args.app:
         app = args.app.resolve()
-        importer, menu, view = app / 'slamimport', app / 'bin/slamtilt', app / 'bin/slamview'
+        importer, menu, view = app / 'slamimport', app / 'bin/slamtilt', app / 'bin/slamslice'
     expected = dict((name.strip(), h) for h, name in
                     (line.split(maxsplit=1) for line in
                      (ROOT / 'packaging/mean-retail-data.sha256').read_text().splitlines()))
@@ -174,69 +174,27 @@ def main():
                            dict(event='returned', table=table, exit_code=0)]]
         print('Retail-only import, protection cases, all four menu children PASS', flush=True)
 
-        for case in args.replay_cases:
-            schedule_path = ROOT / f'build/reborn-playtest/mean/{case}-input.json'
-            schedule = read(schedule_path)
-            ticks = min(schedule['tick_count'], args.max_ticks) if args.max_ticks else schedule['tick_count']
-            trace = w / (case + '.json')
-            run([view, private / 'MEAN.DAT', '--play', private / 'mean-prepared',
-                 '--trace', ROOT / 'analysis/traces/mean-flight-100.json', '--retail-minigame',
-                 '--replay', schedule_path, '--replay-only', '--realtime-steps', ticks,
-                 '--frames', ticks // 4 + 1, '--trace-output', trace])
-            actual = read(trace)
-            baseline_path = ROOT / f'build/reborn-playtest/mean/{case}-native.json'
-            baseline = read(baseline_path)
-            assert actual['tick_count'] == ticks and not actual['failure']
-            assert actual['inputs'] == [e for e in schedule['inputs'] if e['tick'] < ticks]
-            aa, bb = world_states(actual['states']), world_states(baseline['states'][:ticks])
-            if aa != bb:
-                first = next((i for i, pair in enumerate(zip(aa, bb)) if pair[0] != pair[1]), min(len(aa), len(bb)))
-                delta = {k: [aa[first].get(k), bb[first].get(k)] for k in set(aa[first]) | set(bb[first])
-                         if aa[first].get(k) != bb[first].get(k)} if first < min(len(aa), len(bb)) else {}
-                if 'balls' in delta:
-                    left, right = delta['balls']
-                    delta['balls'] = [(i, offset,
-                                       int.from_bytes(bytes(a[offset:offset + 4]), 'little'),
-                                       int.from_bytes(bytes(b[offset:offset + 4]), 'little'))
-                                      for i, (a, b) in enumerate(zip(left, right))
-                                      for offset in range(0, min(len(a), len(b)), 4)
-                                      if a[offset:offset + 4] != b[offset:offset + 4]]
-                raise AssertionError((case, first, delta))
-            assert actual['audio_events'] == [e for e in baseline['audio_events'] if e[0] < ticks], case
-            assert all(0 <= row['camera_scroll'] <= 200 for row in actual['states'])
-            gameplay.append(dict(case=case, tick_count=ticks,
-                                 input_sha256=sha(schedule_path), baseline_sha256=sha(baseline_path),
-                                 gameplay_state_sha256=digest(world_states(actual['states'])),
-                                 audio_event_sha256=digest(actual['audio_events']),
-                                 active_steps=actual['active_steps'],
-                                 game_over_wait_ticks=actual['game_over_wait_ticks']))
-            del actual, baseline
-            print('Retail Mean', case, ticks, 'native baseline/audio exact', flush=True)
-        if not args.skip_components:
-            lifecycle = w / 'lifecycle.json'
-            run([build / 'mean_frontend_lifecycle', private / 'MEAN.DAT', private / 'mean-prepared',
-                 ROOT / 'analysis/traces/mean-flight-100.json',
-                 ROOT / 'analysis/traces/mean-skillshot-natural-input.json', lifecycle])
-            assert lifecycle.is_file()
-            fixtures = w / 'fixtures'
-            fixtures.mkdir()
-            names = set(re.findall(r'"([^"\n]+\.json)"',
-                                   (ROOT / 'tests/mean_minigame_finite.cpp').read_text()))
-            names.add('mean-minigame1-winning-input.json')
-            for name in names:
-                shutil.copyfile(ROOT / 'analysis/traces' / name, fixtures / name)
-            run([build / 'mean_minigame_finite', private / 'MEAN.DAT', private / 'mean-prepared',
-                 ROOT / 'analysis/traces/mean-flight-100.json', fixtures / 'mean-minigame1-winning-input.json'])
-            print('Retail Mean 18 minigame finite win/abort cases PASS', flush=True)
-            for helper, fixture, extra in [
-                    ('mean_rally_finite', 'mean-rally-natural-input.json', ['win']),
-                    ('mean_combined_modes_finite', 'mean-combined-modes-input.json', [])]:
-                output = w / (helper + '.json')
-                run([build / helper, private / 'MEAN.DAT', private / 'mean-prepared',
-                     ROOT / 'analysis/traces/mean-flight-100.json', ROOT / 'analysis/traces' / fixture,
-                     output, *extra])
-                assert output.is_file()
-                print('Retail Mean', helper, 'PASS', flush=True)
+        # Mean runs the lifted original Retail code (slamslice). Compare the
+        # imported context against the fresh Original reference play.
+        reference_path = ROOT / 'build/reborn-playtest/mean/primary-oracle.json'
+        reference = read(reference_path)
+        ticks = min(reference['tick_count'], args.max_ticks) if args.max_ticks else reference['tick_count']
+        replay = w / 'replay.json'
+        replay.write_text(json.dumps(dict(inputs=reference['inputs'])))
+        trace, audio_trace = w / 'primary.json', w / 'audio.json'
+        run([view, 'mean', private / 'mean-prepared', private / 'MEAN.DAT', '--trace', trace,
+             '--audio', '--audio-trace', audio_trace, '--frames', ticks // 4, '--presentation',
+             '--replay-only', '--replay', replay])
+        actual = read(trace)
+        for vector in ['states', 'lifecycle', 'highscore_sha256', 'lamp_sha256', 'ball_pool_sha256', 'poses', 'globals']:
+            extra = len(reference[vector]) - reference['tick_count']
+            assert actual[vector] == reference[vector][:ticks + extra], ('primary', vector)
+        audio = read(audio_trace)['events']
+        assert audio == [e for e in reference['audio_events'] if e[0] < ticks], ('primary', 'audio')
+        gameplay.append(dict(case='primary', tick_count=ticks, reference_sha256=sha(reference_path),
+                             audio_event_sha256=digest(audio)))
+        del actual, reference
+        print('Retail Mean primary', ticks, 'original state/audio exact', flush=True)
         assert {name: sha(raw / name) for name in inputs} == input_hashes
         report = dict(status='VERIFIED', supported_retail_exe_sha256=input_hashes['SLAMTILT.EXE'],
                       native_importer_sha256=sha(importer), runtime_sha256=sha(view),

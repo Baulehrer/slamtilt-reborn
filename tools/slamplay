@@ -7,7 +7,7 @@ if [ -d "$script_dir/bin" ] && [ -d "$script_dir/share" ]; then
     root=$script_dir
     portable=true
     profile_checks=$root/share/slamtilt/mean-data.sha256
-    executable=$root/bin/slamview
+    executable=$root/bin/slamslice
     setup=$root/bin/slamsetup
     importer=$root/slamimport
     profiles=$root/share/slamtilt/table-profiles.json
@@ -18,7 +18,7 @@ else
     portable=false
     root=$(CDPATH= cd -P "$script_dir/.." && pwd)
     profile_checks=$root/packaging/mean-data.sha256
-    executable=$root/build/native/slamview
+    executable=$root/build/native/slamslice
     setup=$root/build/native/slamsetup
     importer=$root/tools/slamimport
     profiles=$root/analysis/table-profiles.json
@@ -91,4 +91,4 @@ if "$check"; then
     printf 'Mean ready\nProgram: %s\nData: %s\n' "$executable" "$data"
     exit 0
 fi
-exec "$executable" "$data/MEAN.DAT" --play "$prepared" --trace "$trace" --retail-minigame "$@"
+exec "$executable" mean "$prepared" "$data/MEAN.DAT" --presentation --persist-options --audio "$@"

@@ -46,12 +46,12 @@ EMSCRIPTEN_KEEPALIVE int web_step_probe(unsigned steps){try{
 EMSCRIPTEN_KEEPALIVE int web_play(int id,unsigned steps){try{
  if(!web_has_table(id))throw std::runtime_error("Import this table first.");setenv("SLAM_ASSET_SOURCE",source.c_str(),1);setenv("SLAM_FRONTEND_SESSION","1",1);setenv("SLAM_TABLE_PROFILES","/meta/table-profiles.json",1);
  const auto data=fs::path(root)/ids[id];std::vector<std::string> args;
- if(id<2){args={"slamview",(data/dat_name(id)).string(),id==0?"--play":"--pirate-play",(data/(std::string(ids[id])+"-prepared")).string()};if(id==0)args.insert(args.end(),{"--trace","/meta/initial-state.json","--retail-minigame"});}
+ if(id==1){args={"slamview",(data/dat_name(id)).string(),"--pirate-play",(data/(std::string(ids[id])+"-prepared")).string()};}
  else args={"slamslice",ids[id],(data/(std::string(ids[id])+"-prepared")).string(),(data/dat_name(id)).string(),"--presentation","--windowed"};
  if(steps && EM_ASM_INT({return !!window.rebornTest.noAudio;}))args.push_back("--no-audio");
- if(steps || EM_ASM_INT({return !!window.rebornTest.trace;}))args.insert(args.end(),{id<2?"--trace-output":"--trace","/user/web-last-play.json"});
+ if(steps || EM_ASM_INT({return !!window.rebornTest.trace;}))args.insert(args.end(),{id==1?"--trace-output":"--trace","/user/web-last-play.json"});
  if(steps){args.insert(args.end(),{"--frames",std::to_string(steps/4+1)});if(id!=1)args.insert(args.end(),{"--realtime-steps",std::to_string(steps)});}
- std::vector<char*> argv;for(auto&s:args)argv.push_back(s.data());argv.push_back(nullptr);error.clear();return id<2?slam_native_view_main(int(args.size()),argv.data()):slam_native_slice_main(int(args.size()),argv.data());
+ std::vector<char*> argv;for(auto&s:args)argv.push_back(s.data());argv.push_back(nullptr);error.clear();return id==1?slam_native_view_main(int(args.size()),argv.data()):slam_native_slice_main(int(args.size()),argv.data());
  }catch(const std::exception&e){error=e.what();return 1;}}
 }
 int main(){setenv("SLAM_TABLE_PROFILES","/meta/table-profiles.json",1);return 0;}

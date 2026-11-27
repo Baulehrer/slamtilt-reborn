@@ -143,16 +143,11 @@ def main():
 
         cases = []
         for table in TABLES:
-            source_path = ROOT / f'build/reborn-playtest/{table}/primary-{"input" if table == "mean" else "oracle"}.json'
+            source_path = ROOT / f'build/reborn-playtest/{table}/primary-oracle.json'
             source = read(source_path)
             (fixtures / 'replay.json').write_text(json.dumps(dict(inputs=source['inputs'])))
             data, prepared = (config['tables'][table][k] for k in ['data', 'prepared'])
-            if table == 'mean':
-                command = ['/app/bin/slamview', data + '/MEAN.DAT', '--play', prepared,
-                           '--trace', '/app/share/slamtilt/initial-state.json', '--retail-minigame',
-                           '--trace-output', '/state/game.json', '--realtime-steps', a.ticks,
-                           '--frames', a.ticks // 4 + 1, '--replay-only']
-            elif table == 'pirate':
+            if table == 'pirate':
                 command = ['/app/bin/slamview', data + '/PIRATE.DAT', '--pirate-play', prepared,
                            '--full-state-trace', '--trace-output', '/state/game.json',
                            '--audio-trace', '/state/audio.json', '--frames', a.ticks // 4, '--replay-only']
@@ -163,34 +158,24 @@ def main():
             run([*command, '--replay', '/fixtures/replay.json'])
             actual = read(state / 'game.json')
             assert actual['tick_count'] == a.ticks
-            if table == 'mean':
-                reference_path = ROOT / 'build/reborn-playtest/mean/primary-native.json'
-                reference = read(reference_path)
-                assert not actual['failure']
-                assert len(actual['states']) == a.ticks
-                exact_prefix(world_states(actual['states']), world_states(reference['states']), table, 'states')
-                audio = actual['audio_events']
-                expected_audio = [e for e in reference['audio_events'] if e[0] < a.ticks]
-                vectors = ['states excluding camera_scroll', 'audio_events']
-            else:
-                reference_path, reference = source_path, source
-                vectors = ['states', 'lifecycle', 'highscore_sha256', 'lamp_sha256', 'ball_pool_sha256']
-                vectors += ['timing', 'dmd_sha256', 'rule_sha256', 'video_sha256'] if table == 'pirate' else ['poses', 'globals']
-                if table == 'demon':
-                    vectors.append('raw_state_sha256')
-                for vector in vectors:
-                    extra = len(reference[vector]) - reference['tick_count']
-                    assert extra in [0, 1], (table, vector, 'unexpected reference cadence', extra)
-                    assert len(actual[vector]) == a.ticks + extra, (table, vector, 'truncated trace')
-                    exact_prefix(actual[vector], reference[vector], table, vector)
-                audio = read(state / 'audio.json')['events']
-                expected_audio = [e for e in reference['audio_events'] if e[0] < a.ticks]
+            reference_path, reference = source_path, source
+            vectors = ['states', 'lifecycle', 'highscore_sha256', 'lamp_sha256', 'ball_pool_sha256']
+            vectors += ['timing', 'dmd_sha256', 'rule_sha256', 'video_sha256'] if table == 'pirate' else ['poses', 'globals']
+            if table == 'demon':
+                vectors.append('raw_state_sha256')
+            for vector in vectors:
+                extra = len(reference[vector]) - reference['tick_count']
+                assert extra in [0, 1], (table, vector, 'unexpected reference cadence', extra)
+                assert len(actual[vector]) == a.ticks + extra, (table, vector, 'truncated trace')
+                exact_prefix(actual[vector], reference[vector], table, vector)
+            audio = read(state / 'audio.json')['events']
+            expected_audio = [e for e in reference['audio_events'] if e[0] < a.ticks]
             if table != 'mean' and not a.legacy_audio_fixture:
                 expected_audio = corrected_audio_events(expected_audio, table)
             assert audio == expected_audio, (table, 'audio prefix', audio[:4], expected_audio[:4])
             cases.append(dict(table=table, ticks=a.ticks, exact_vectors=vectors,
                               audio_requests=len(audio), audio_sha256=digest(audio),
-                              reference_sha256=sha(reference_path), runtime_sha256=sha(app / ('bin/slamview' if table in ['mean', 'pirate'] else 'bin/slamslice'))))
+                              reference_sha256=sha(reference_path), runtime_sha256=sha(app / ('bin/slamview' if table == 'pirate' else 'bin/slamslice'))))
             print('DAT-only', table, a.ticks, 'state/audio exact PASS', flush=True)
             del source, reference, actual
         assert {q.name: sha(q) for q in (raw / 'DAT').iterdir()} == raw_hashes

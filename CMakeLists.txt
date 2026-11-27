@@ -154,7 +154,7 @@ set_target_properties(slampirate-import slampirate-setup PROPERTIES INSTALL_RPAT
 install(TARGETS slamview slampirate-import slampirate-setup RUNTIME DESTINATION bin COMPONENT PirateRuntime)
 install(TARGETS slamview RUNTIME DESTINATION bin COMPONENT Runtime)
 install(PROGRAMS tools/slamplay DESTINATION . COMPONENT Runtime)
-install(FILES analysis/import/mean-demo-startup.json analysis/import/mean-retail-startup.json DESTINATION share/slamtilt COMPONENT Runtime)
+install(FILES analysis/import/mean-demo-startup.json analysis/import/mean-retail-startup.json analysis/import/mean-original-startup.json analysis/import/mean-original-dat-startup.json DESTINATION share/slamtilt COMPONENT Runtime)
 install(FILES analysis/import/pirate-dat-startup.json analysis/import/space-dat-startup.json analysis/import/demon-dat-startup.json DESTINATION share/slamtilt COMPONENT Runtime)
 install(FILES analysis/import/pirate-dat-startup.json DESTINATION share/slamtilt COMPONENT PirateRuntime)
 install(FILES analysis/import/space-dat-startup.json DESTINATION share/slamtilt COMPONENT SpaceRuntime)

@@ -9,7 +9,7 @@
   "files_sha256": {
     "PIRATE.DAT": "a72344d3fdff63b4cd5ea9cbbdaab221f6e5711db296ddc8aae3562dee915afe",
     "MAIN.DAT": "76d1678c319883fa67c35bee30a7681a729e5ebbee1d8df2df79dd3ccf5175a8",
-    "pirate-prepared/human-image.bin": "a37fe7568247711718a8ff4a31a5f4411d3ca446a6986c7f75e2f870fc0570ef",
+    "pirate-prepared/human-image.bin": "bc712f3ec48a540d07374a61e380c330f128cb2cd565991711223583e2870ce2",
     "pirate-prepared/human-runtime.bin": "0ddf844045e1e69ac9c949a638f83601901720a6ad2b057d18c861b2013dbca5"
   },
   "image_size": 1048576,

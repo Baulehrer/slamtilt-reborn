@@ -9,6 +9,7 @@ for component in ['Runtime','FrontendRuntime']:
 share=stage/'share/slamtilt'
 for table in ['pirate','space','demon']:
  shutil.copyfile(root/f'analysis/import/{table}-retail-startup.json',share/f'{table}-retail-startup.json')
+for extra in ('mean-original-startup.json','mean-original-dat-startup.json'):shutil.copyfile(root/'analysis/import'/extra,share/extra)
 for notice in ['nlohmann-json-MIT.txt','ancient-BSD-2-Clause.txt']:
  shutil.copyfile(root/'LICENSES'/notice,stage/'LICENSES'/notice)
 lib=stage/'lib'; lib.mkdir(exist_ok=True)

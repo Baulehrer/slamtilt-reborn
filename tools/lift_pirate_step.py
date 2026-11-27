@@ -66,7 +66,7 @@ def main():
       value=int.from_bytes(image[offset:offset+4],'little')
       if not allowed(value):break
       roots.add(value);targets.append(hex(value))
-     dynamic.append({'instruction':hex(address),'targets':targets})
+     dynamic.append({'instruction':hex(address),'table':hex(op.mem.disp),'targets':targets})
     else:dynamic.append(hex(address))
     if i.mnemonic=='jmp':continue
    todo.append(address+i.size)

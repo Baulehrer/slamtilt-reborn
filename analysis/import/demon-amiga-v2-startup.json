@@ -3,15 +3,15 @@
   "table": "Night of the Demon",
   "build_sha256": "185d5893c76f025caf5fd08f0aedd35d682123f6ac383b67ba21db0adf14e1c6",
   "input_sha256": {
-    "DEMON.DAT": "e6e793992dc309229d2df988f34364192880b7e84586fb94af589c5f0aba135e",
+    "DEMON.DAT": "65e7392a53ad114bc946868995ea046d3d94df165dfa1f6ea7bb4b1e66326e61",
     "MAIN.DAT": "76d1678c319883fa67c35bee30a7681a729e5ebbee1d8df2df79dd3ccf5175a8"
   },
   "files_sha256": {
-    "DEMON.DAT": "e6e793992dc309229d2df988f34364192880b7e84586fb94af589c5f0aba135e",
+    "DEMON.DAT": "65e7392a53ad114bc946868995ea046d3d94df165dfa1f6ea7bb4b1e66326e61",
     "MAIN.DAT": "76d1678c319883fa67c35bee30a7681a729e5ebbee1d8df2df79dd3ccf5175a8",
-    "demon-prepared/human-image.bin": "c71db823f72e1bd7c36d20c67e318458bbfc458d789fd87b647b5d0ac10956a9",
+    "demon-prepared/human-image.bin": "472a23ac3e3e2d318dd83cdd9bb951dba696c86d3925f722c0ff1f289a611277",
     "demon-prepared/human-runtime.bin": "0ddf844045e1e69ac9c949a638f83601901720a6ad2b057d18c861b2013dbca5",
-    "demon-prepared/summary.json": "2dc6a2d57a6fbc7b1ece81bb1cdde08d9bd2d22326cbe94e4250ebcbce47ff45"
+    "demon-prepared/summary.json": "5503e0e69521210d85c62e08d3051bbcd86655a3ce291fece9349462359c4440"
   },
   "image_size": 1048576,
   "canvas": [
@@ -1263,11 +1263,11 @@
   "provenance": "Bounded post-F1 canonical startup from pirate_full_tick_oracle.py --table demon, not recovered full loader. PE sections/code, MAIN data and table pixels copied from user originals. Scalar initialization only; no original code or assets embedded. Zero raw-pointer BSS; original damage buffer600rows at runtime+c000.",
   "summary": {
     "build_sha256": "185d5893c76f025caf5fd08f0aedd35d682123f6ac383b67ba21db0adf14e1c6",
-    "dat_sha256": "e6e793992dc309229d2df988f34364192880b7e84586fb94af589c5f0aba135e",
+    "dat_sha256": "65e7392a53ad114bc946868995ea046d3d94df165dfa1f6ea7bb4b1e66326e61",
     "context_hashes": {
-      "human-image.bin": "c71db823f72e1bd7c36d20c67e318458bbfc458d789fd87b647b5d0ac10956a9",
+      "human-image.bin": "472a23ac3e3e2d318dd83cdd9bb951dba696c86d3925f722c0ff1f289a611277",
       "human-runtime.bin": "0ddf844045e1e69ac9c949a638f83601901720a6ad2b057d18c861b2013dbca5",
-      "human-dat.bin": "e6e793992dc309229d2df988f34364192880b7e84586fb94af589c5f0aba135e"
+      "human-dat.bin": "65e7392a53ad114bc946868995ea046d3d94df165dfa1f6ea7bb4b1e66326e61"
     }
   },
   "method": "Native engine/math/table initialization with user DAT files; no executable input",

@@ -9,9 +9,9 @@
   "files_sha256": {
     "SPACE.DAT": "18a308bdfa9fe141f57d4462a44dc4dd69cb32c35f9e6f83462fce770600115b",
     "MAIN.DAT": "e82addadc9b40b172615983034825ebf3e077c3ff3c167531520c50dd8c9188c",
-    "space-prepared/human-image.bin": "4c6336ec3a8a142f0e44bc5b7c9c360c9cd25a7514496ff240eb66aaa7f442b0",
+    "space-prepared/human-image.bin": "b204ed701a548bb4b623641448a81e7b64be3c6794652b727515a5758704b1b4",
     "space-prepared/human-runtime.bin": "0ddf844045e1e69ac9c949a638f83601901720a6ad2b057d18c861b2013dbca5",
-    "space-prepared/summary.json": "b73a7acc5726a344321ca8bd7844948b97bd930fd40eb02edd05428eef0e99a5"
+    "space-prepared/summary.json": "db4b2309aa34b83accf78b9e7af9a6d9696b8bcfe9c0770fdb585d0ca08b4aea"
   },
   "image_size": 1048576,
   "canvas": [
@@ -1469,7 +1469,7 @@
     "build_sha256": "185d5893c76f025caf5fd08f0aedd35d682123f6ac383b67ba21db0adf14e1c6",
     "dat_sha256": "18a308bdfa9fe141f57d4462a44dc4dd69cb32c35f9e6f83462fce770600115b",
     "context_hashes": {
-      "human-image.bin": "4c6336ec3a8a142f0e44bc5b7c9c360c9cd25a7514496ff240eb66aaa7f442b0",
+      "human-image.bin": "b204ed701a548bb4b623641448a81e7b64be3c6794652b727515a5758704b1b4",
       "human-runtime.bin": "0ddf844045e1e69ac9c949a638f83601901720a6ad2b057d18c861b2013dbca5",
       "human-dat.bin": "18a308bdfa9fe141f57d4462a44dc4dd69cb32c35f9e6f83462fce770600115b"
     }

@@ -183,6 +183,35 @@ void import_mean(const fs::path& exe_path,const fs::path& dat,const fs::path& ou
   files["mean-minigame-prepared/image.bin"]=std::move(mini);files["mean-minigame-prepared/runtime.bin"]=std::move(runtime);
   for(const auto& entry:files) if(sha256(entry.second)!=expected.at(entry.first))
     throw std::runtime_error("Prepared profile mismatch: "+entry.first);
+  // Original Retail Mean context for the lifted original code (slamslice),
+  // built exactly like the other Retail tables. Native files stay as fallback.
+  if(retail&&asset_source!=AssetSource::AmigaAdf) {
+    const auto original=recipe_path.parent_path()/(dat_only?"mean-original-dat-startup.json":"mean-original-startup.json");
+    if(fs::is_regular_file(original)) {
+      const auto r=json::parse(read(original));
+      if(!dat_only&&sha256(exe)!=r.at("build_sha256"))throw std::runtime_error("Unsupported Retail executable");
+      for(const auto* name:{"MEAN.DAT","MAIN.DAT"})
+        if(sha256(files.at(name))!=r.at("input_sha256").at(name))throw std::runtime_error(std::string("Unsupported or corrupt ")+name);
+      Bytes context=dat_only?native_retail_data_image():map_pe(exe,0x100000);
+      const auto canvas=r.at("canvas").get<std::array<std::size_t,3>>();
+      copy(files.at("MEAN.DAT"),canvas[1],context,canvas[0],canvas[2]);
+      copy(files.at("MAIN.DAT"),0,context,r.at("main_offset").get<std::size_t>(),files.at("MAIN.DAT").size());
+      for(const auto& entry:r.at("image_words")){
+        const auto offset=entry.at(0).get<std::size_t>();
+        if(offset<0x52000||offset>=0x70000)throw std::runtime_error("Invalid Retail scalar range");
+      }
+      words(context,r.at("image_words"));Bytes runtime(0x10000);
+      for(unsigned i=0;i<600;++i){runtime[0xc000+i*4]=0x40;runtime[0xc001+i*4]=1;}
+      words(runtime,r.at("runtime_words"));
+      const auto summary=r.at("summary").dump()+"\n";
+      std::map<std::string,Bytes> extra{{"mean-prepared/human-image.bin",std::move(context)},
+        {"mean-prepared/human-runtime.bin",std::move(runtime)},
+        {"mean-prepared/summary.json",Bytes(summary.begin(),summary.end())}};
+      for(const auto& entry:extra)if(sha256(entry.second)!=r.at("files_sha256").at(entry.first))
+        throw std::runtime_error("Original Mean profile mismatch: "+entry.first);
+      for(auto& entry:extra)files.emplace(entry.first,std::move(entry.second));
+    }
+  }
   const auto destination=fs::absolute(output);
   if(fs::exists(destination)||fs::is_symlink(destination)) throw std::runtime_error("Destination already exists: "+destination.string());
   fs::create_directories(destination.parent_path());Stage stage(destination.parent_path());

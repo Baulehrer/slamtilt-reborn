@@ -120,6 +120,7 @@ void initialize_descriptors(Image& image){
  parameters(image,0x407c4cu,{0x407cd1u,0x407d5eu,0x407de1u,0x408012u,0x407d66u,0x4080d5u,0x407da8u,0x408193u});
  // Logical dispatch directory read at0x408dfa; native compiled entry IDs.
  parameters(image,0x408d90u,{0x408e02u,0x408e40u,0x408e4fu,0x408e70u,0x408ea9u,0x408f00u});
+ #include "native_mean_tables.inc"
  // Logical dispatch directory read at0x418987; native compiled entry IDs.
  parameters(image,0x418960u,{0x41898fu,0x4189c3u,0x4189cdu,0x4189d7u,0x4189e1u});
  // Logical dispatch directory read at0x4196be; native compiled entry IDs.

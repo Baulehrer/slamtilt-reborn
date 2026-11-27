@@ -21,6 +21,8 @@
 #include "audio/native_audio.h"
 #include "audio/space_sound_assets.h"
 #include "audio/demon_sound_assets.h"
+#include "audio/mean_sound_assets.h"
+#include "audio/mean_sample_mixer.h"
 #endif
 #include <nlohmann/json.hpp>
 #include <fstream>
@@ -91,7 +93,7 @@ int main(int argc,char** argv){
   const auto pixel_bank=slam::load_windows_ball_pixel_bank(dat_path.parent_path()/"MAIN.DAT");
   if(!diagnostics.empty()&&!highscore_path.empty())throw std::runtime_error("Diagnostic shots use no persistent highscore profile");
   check(SDL_Init(SDL_INIT_VIDEO));SDLGuard sdl;
-  const bool presenting=force_presentation||(!frames&&(table=="space"||table=="demon"));
+  const bool presenting=force_presentation||(!frames&&(table=="space"||table=="demon"||table=="mean"));
   const bool persistent=!frames&&!realtime_steps&&replay.empty()&&diagnostics.empty();
   PortOptions boot_options;boot_options.full_controls=false;boot_options.nudge_controls=true;boot_options.space_specials=table=="space";boot_options.load(presenting&&(persistent||persist_options));
   if(fullscreen)boot_options.settings.fullscreen=true;
@@ -99,6 +101,22 @@ int main(int argc,char** argv){
   PirateHighscores score_store;bool scores_loaded=false;
   if(highscore_path.empty()&&persistent){if(char*pref=SDL_GetPrefPath("SlamTiltNative","SlamTilt")){highscore_path=std::filesystem::path(pref)/slam::highscore_filename(table);SDL_free(pref);}}
   auto records=[&](){PirateHighscores::Records b{};const auto ptr=m.rd(0x46c498,4);for(unsigned i=0;i<b.size();++i)b[i]=m.rd(ptr+i,1);return b;};
+  if(!highscore_path.empty()&&table=="mean"){
+   // One-time migration from the former native Mean store ({"entries":[...]})
+   // into the original 50-byte table; the old file is kept as a backup.
+   try{
+    std::ifstream in(highscore_path);json root;if(in&&(in>>root)&&root.is_object()&&root.contains("entries")){
+     std::vector<std::pair<std::uint64_t,std::string>> all;const auto ptr=m.rd(0x46c498,4);
+     for(unsigned r=0;r<5;++r){std::uint64_t s=0;for(unsigned i=0;i<6;++i){const auto v=m.rd(ptr+r*10+i,1);s=s*100+(v>>4)*10+(v&15);}std::string n;for(unsigned i=6;i<9;++i)n.push_back(char(m.rd(ptr+r*10+i,1)));if(s)all.push_back({s,n});}
+     for(const auto&e:root.at("entries")){std::string n=e.at("initials").get<std::string>();for(auto&c:n)if(!(c>='A'&&c<='Z'))c=' ';all.push_back({std::min<std::uint64_t>(e.at("score").get<std::uint64_t>(),999999999999ull),n});}
+     std::stable_sort(all.begin(),all.end(),[](auto&a,auto&b){return a.first>b.first;});
+     PirateHighscores::Records rec{};
+     for(unsigned r=0;r<5&&r<all.size();++r){auto s=all[r].first;for(int i=5;i>=0;--i){const unsigned lo=unsigned(s%10);s/=10;const unsigned hi=unsigned(s%10);s/=10;rec[r*10+i]=std::uint8_t(hi<<4|lo);}for(unsigned i=0;i<3;++i)rec[r*10+6+i]=std::uint8_t(i<all[r].second.size()?all[r].second[i]:0);}
+     in.close();auto backup=highscore_path;backup+=".native-backup";std::error_code ec;std::filesystem::copy_file(highscore_path,backup,std::filesystem::copy_options::skip_existing,ec);
+     if(ec||!score_store.save(highscore_path,rec))std::cerr<<"Mean highscore migration failed\n";
+    }
+   }catch(const std::exception&e){std::cerr<<"Mean highscore migration skipped: "<<e.what()<<'\n';}
+  }
   if(!highscore_path.empty()){
    const auto stored=score_store.load(highscore_path);
    if(stored){const auto ptr=m.rd(0x46c498,4);for(unsigned i=0;i<stored->size();++i)m.wr(ptr+i,(*stored)[i],1);scores_loaded=true;}
@@ -139,8 +157,18 @@ int main(int argc,char** argv){
   std::vector<std::pair<unsigned,std::array<int,2>>> visible_balls;visible_balls.reserve(8); // reused every frame
 #ifdef SLAM_AUDIO_XMP
   std::unique_ptr<slam::NativeAudio> audio;
-  if((table=="space"||table=="demon")&&!no_audio&&(!frames||force_audio)){
-   try{auto banks=table=="demon"?slam::demon_sound_banks(m.dat):slam::space_sound_banks(m.dat);std::vector<std::vector<std::uint8_t>> modules;for(auto&b:banks)modules.push_back(std::move(b.stim));audio=std::make_unique<slam::NativeAudio>(std::move(modules));audio->set_samples(m.dat,table=="demon"?slam::demon_sample_profiles():slam::space_sample_profiles());audio_enabled=true;}
+  if((table=="space"||table=="demon"||table=="mean")&&!no_audio&&(!frames||force_audio)){
+   try{std::vector<std::vector<std::uint8_t>> modules;
+    if(table=="mean"){for(auto&b:slam::mean_sound_banks(m.dat))modules.push_back(std::move(b.stim));}
+    else{auto banks=table=="demon"?slam::demon_sound_banks(m.dat):slam::space_sound_banks(m.dat);for(auto&b:banks)modules.push_back(std::move(b.stim));}
+    audio=std::make_unique<slam::NativeAudio>(std::move(modules));
+    if(table=="mean"){
+     // Retail Mean descriptors sit at a fixed +0x2c0b4 from the Demo layout;
+     // every translated record's length/period is verified in the Retail PE.
+     auto profiles=slam::mean_sample_profiles();for(auto&p:profiles)p.descriptor+=0x2c0b4;
+     audio->set_samples(m.dat,std::move(profiles));
+    } else audio->set_samples(m.dat,table=="demon"?slam::demon_sample_profiles():slam::space_sample_profiles());
+    audio_enabled=true;}
    catch(const std::exception& e){if(force_audio)throw;std::cerr<<table<<" audio unavailable: "<<e.what()<<'\n';}
   }
 #else

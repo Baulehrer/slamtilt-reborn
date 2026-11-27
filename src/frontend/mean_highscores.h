@@ -30,6 +30,9 @@ public:
     try {
       std::ifstream input(path_); if (!input) return;
       nlohmann::json root; input >> root;
+      // Migrated to the original 50-byte table (lifted Retail Mean): never
+      // overwrite it from the native fallback.
+      if (root.contains("records")) { persistent_ = false; return; }
       if (root.at("version").get<int>() != 1) throw std::runtime_error("Unsupported highscore version");
       const auto& list = root.at("entries");
       if (!list.is_array() || list.size() > 5) throw std::runtime_error("Invalid highscore list");

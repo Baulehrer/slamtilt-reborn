@@ -105,7 +105,13 @@ inline std::vector<std::string>
 launch_arguments(const Table &t, unsigned selected, const fs::path &bin,
                  const fs::path &initial, unsigned frames) {
   std::vector<std::string> a;
-  if (selected == 0)
+  // Mean runs the lifted original code whenever an original Retail context
+  // (summary.json + human-image.bin) was prepared; the native rebuild stays
+  // as fallback for older imports.
+  const bool mean_original = selected == 0 &&
+      fs::is_regular_file(t.location().prepared / "human-image.bin") &&
+      fs::is_regular_file(t.location().prepared / "summary.json");
+  if (selected == 0 && !mean_original)
     a = {runtime_executable(bin, "slamview").string(),
          (t.location().data / t.dat).string(),
          "--play",

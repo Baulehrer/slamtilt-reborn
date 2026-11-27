@@ -45,13 +45,16 @@ public:
       std::stable_sort(loaded.begin(), loaded.end(), descending); entries_ = std::move(loaded);
     } catch (const std::exception& ex) { error = ex.what(); entries_.clear(); }
   }
-  bool begin(std::uint64_t score) {
+  bool begin(std::uint64_t score) { return begin(std::vector<std::uint64_t>{score}); }
+  // Multiplayer: every qualifying player enters initials, best score first.
+  bool begin(std::vector<std::uint64_t> scores) {
     if (session_seen_) return editing;
     session_seen_ = true;
-    if (score == 0 || (entries_.size() == 5 && score <= entries_.back().score)) return false;
-    pending_score_ = score; initials_.clear(); editing = true; return true;
+    std::stable_sort(scores.begin(), scores.end(), [](auto a, auto b) { return a > b; });
+    queue_ = std::move(scores);
+    return next();
   }
-  void reset_session() { editing = false; session_seen_ = false; initials_.clear(); }
+  void reset_session() { editing = false; session_seen_ = false; initials_.clear(); queue_.clear(); }
   bool handle(const SDL_Event& event) {
     if (!editing) return false;
     if (event.type == SDL_EVENT_KEY_UP) return true;
@@ -98,7 +101,16 @@ private:
   bool persistent_ = false, session_seen_ = false;
   std::uint64_t pending_score_ = 0;
   std::string initials_;
+  std::vector<std::uint64_t> queue_;
   std::vector<Entry> entries_;
+  bool next() {
+    while (!queue_.empty()) {
+      const auto score = queue_.front(); queue_.erase(queue_.begin());
+      if (score == 0 || (entries_.size() == 5 && score <= entries_.back().score)) continue;
+      pending_score_ = score; initials_.clear(); editing = true; return true;
+    }
+    editing = false; return false;
+  }
   std::filesystem::path path_;
   void confirm() {
     initials_.resize(3, ' ');
@@ -106,7 +118,10 @@ private:
     std::stable_sort(entries_.begin(), entries_.end(), descending);
     if (entries_.size() > 5) entries_.resize(5);
     editing = false;
-    if (!persistent_ || path_.empty()) return;
+    if (persistent_ && !path_.empty()) save();
+    next();
+  }
+  void save() {
     const auto temporary = path_.string() + ".tmp";
     try {
       nlohmann::json list = nlohmann::json::array();

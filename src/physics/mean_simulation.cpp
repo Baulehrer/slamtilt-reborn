@@ -299,6 +299,7 @@ void MeanSimulation::reset() {
   display_ticks_ = 0;
   ball_number_ = 1;
   extra_balls_ = 0;
+  reset_player_slots();
   collisions_ = 0;
   launches_ = 0;
   events_ = 0;
@@ -1064,8 +1065,50 @@ bool MeanSimulation::step_bonus() {
   }
   return true;
 }
+void MeanSimulation::reset_player_slots() {
+  player_count_ = current_player_ = 1;
+  for (auto &slot : players_) {
+    slot = PlayerSlot();
+    mean_initialize_player_record(slot.record);
+  }
+}
+void MeanSimulation::start_game(unsigned players) {
+  reset();
+  player_count_ = std::clamp(players, 1u, 8u);
+}
+bool MeanSimulation::add_players(unsigned players) {
+  // 408a48: only during player 1's first ball before any score.
+  if (game_over_ || players < 1 || players > 8 || current_player_ != 1 ||
+      ball_number_ != 1 || score_.value() != 0)
+    return false;
+  player_count_ = players;
+  return true;
+}
 void MeanSimulation::finish_turn() {
+  bonus_turn_.current_player = current_player_;
+  bonus_turn_.player_count = player_count_;
   const bool extra_turn=mean_finish_bonus_turn(bonus_turn_);
+  if (!extra_turn && player_count_ > 1) {
+    // The original player pointer selects the next 52-byte record, score and
+    // turn fields; the native port keeps them in explicit slots.
+    auto &old = players_[current_player_ - 1];
+    old.score = score_;
+    old.record = ball_reset_state_.player_record;
+    old.bonus_08 = bonus_turn_.field_player_08;
+    old.ball_0e = bonus_turn_.field_player_0e;
+    old.extra_10 = bonus_turn_.field_player_10;
+    old.mult_12 = bonus_turn_.field_player_12;
+    old.held_14 = bonus_turn_.field_player_14;
+    current_player_ = bonus_turn_.current_player;
+    const auto &next = players_[current_player_ - 1];
+    score_ = next.score;
+    ball_reset_state_.player_record = next.record;
+    bonus_turn_.field_player_08 = next.bonus_08;
+    bonus_turn_.field_player_0e = next.ball_0e;
+    bonus_turn_.field_player_10 = next.extra_10;
+    bonus_turn_.field_player_12 = next.mult_12;
+    bonus_turn_.field_player_14 = next.held_14;
+  }
   player_hud_.field_engine_60=extra_turn ? 0xffffffffu : 0;
   ball_number_ = bonus_turn_.field_player_0e;
   extra_balls_ = bonus_turn_.field_player_10;
@@ -2901,6 +2944,7 @@ void MeanSimulation::step_shared_display() {
     hud.field_206=w(0x206);hud.field_362=w(0x362);
     hud.field_360=static_cast<std::int16_t>(w(0x360));
     hud.player_0e=ball_number_;hud.score=score_.value();
+    hud.field_engine_04=current_player_;hud.field_engine_08=player_count_;
     hud.pixels=material5_display_.pixels;
     if(mean_player_hud_step(hud,player_hud_assets_)) {
       ball_reset_state_.field_438af8=static_cast<std::int32_t>(hud.counter);

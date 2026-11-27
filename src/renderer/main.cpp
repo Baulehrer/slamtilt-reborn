@@ -1080,8 +1080,8 @@ int main(int argc, char **argv) {
     };
     reset_camera();
     int rendered = 0;
-    const auto restart_session=[&]{
-      simulation->reset();highscores.reset_session();reset_camera();paused=false;
+    const auto restart_session=[&](unsigned players=1){
+      simulation->start_game(players);highscores.reset_session();reset_camera();paused=false;
 #ifdef SLAM_AUDIO_XMP
       if(audio)audio->restart();
 #endif
@@ -1243,6 +1243,12 @@ int main(int argc, char **argv) {
             else
               trace_step = (trace_step + 1) % trace.size();
           }
+          if (simulation && event.key.key >= SDLK_F1 && event.key.key <= SDLK_F8) {
+            // Original F1..F8: new game with N players, or join during ball 1.
+            const unsigned n = unsigned(event.key.key - SDLK_F1) + 1;
+            if (simulation->game_over()) restart_session(n);
+            else simulation->add_players(n);
+          }
           if (event.key.key == SDLK_R && simulation) {
             restart_session();
             SDL_SetWindowTitle(
@@ -1309,15 +1315,16 @@ int main(int argc, char **argv) {
               if(!session_replay.empty()){
                 auto it=session_inputs.find(session_tick);if(it!=session_inputs.end())for(const auto&e:it->second){
                   const auto action=e.at("action").get<std::string>();const bool down=e.value("down",true);
-                  if(simulation->game_over())highscores.begin(simulation->score());
+                  if(simulation->game_over())highscores.begin(simulation->player_scores());
                   if(highscores.editing){
                     SDL_Event modal{};modal.type=down?SDL_EVENT_KEY_DOWN:SDL_EVENT_KEY_UP;
                     modal.key.scancode=action=="enter"?SDL_SCANCODE_RETURN:action=="new_game"?SDL_SCANCODE_R:SDL_SCANCODE_UNKNOWN;
                     highscores.handle(modal);session_left=session_right=session_enter=false;session_input_journal.push_back(e);continue;
                   }
                   if(action=="left")session_left=down;else if(action=="right")session_right=down;else if(action=="enter"){session_enter=down;if(down)simulation->press_plunger();}
-                  else if(action=="new_game"&&down){restart_session();session_left=session_right=session_enter=false;}
-                  else if(action!="new_game")throw std::runtime_error("Unsupported Mean replay action: "+action);
+                  else if(action=="new_game"&&down){restart_session(e.value("players",1u));session_left=session_right=session_enter=false;}
+                  else if(action=="players"&&down){const unsigned n=e.at("players").get<unsigned>();if(simulation->game_over())restart_session(n);else simulation->add_players(n);}
+                  else if(action!="new_game"&&action!="players")throw std::runtime_error("Unsupported Mean replay action: "+action);
                   session_input_journal.push_back(e);
                 }
                 simulation->set_continuous_play(true);simulation->set_flippers(session_left,session_right);simulation->set_launch(session_enter);
@@ -1327,7 +1334,7 @@ int main(int argc, char **argv) {
               const bool stepped=waiting_game_over?false:simulation->step();
               if(!stepped){
                 SDL_SetWindowTitle(window,simulation->status());
-                if(!session_replay.empty()&&simulation->game_over())highscores.begin(simulation->score());
+                if(!session_replay.empty()&&simulation->game_over())highscores.begin(simulation->player_scores());
                 else{
                   paused=true;if(realtime_steps||!session_replay.empty()){session_failure=simulation->status();running=false;}
                   break;
@@ -1536,7 +1543,10 @@ int main(int argc, char **argv) {
           throw std::runtime_error(SDL_GetError());
         auto label = simulation->game_over()
                          ? std::string("GAME OVER")
-                         : "BALL " + std::to_string(simulation->ball_number());
+                         : (simulation->player_count() > 1
+                                ? "P" + std::to_string(simulation->current_player()) + " "
+                                : std::string()) +
+                               "BALL " + std::to_string(simulation->ball_number());
         if (simulation->game_over()) {
           SDL_SetRenderDrawColor(renderer, 0, 0, 0, 230);
           const SDL_FRect end_bar{0, 22, 320, 14};
@@ -1555,7 +1565,7 @@ int main(int argc, char **argv) {
           throw std::runtime_error(SDL_GetError());
       }
       if(new_layout) {
-        if(simulation && simulation->game_over())highscores.begin(simulation->score());
+        if(simulation && simulation->game_over())highscores.begin(simulation->player_scores());
         SDL_SetRenderTarget(renderer,nullptr);
         int rw=0,rh=0;SDL_GetRenderOutputSize(renderer,&rw,&rh);
         const auto &o=options.settings;

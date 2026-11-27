@@ -234,6 +234,17 @@ public:
       return_to_menu();
       return true;
     }
+    // Original Control.txt: F11 small/large score panel, F12 table autozoom.
+    // Mapped onto the port's own presentation settings and persisted.
+    if (!open && event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat &&
+        (event.key.key == SDLK_F11 || event.key.key == SDLK_F12)) {
+      if (event.key.key == SDLK_F11)
+        settings.dmd_size = settings.dmd_size > 1.24f ? 1.f : 1.5f;
+      else
+        settings.zoom = settings.zoom > 1.01f ? 1.f : 1.6f;
+      apply();
+      return true;
+    }
     if (open && binding_ >= 0 && event.type == SDL_EVENT_KEY_DOWN &&
         !event.key.repeat) {
       if (event.key.key == SDLK_ESCAPE) {

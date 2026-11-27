@@ -567,9 +567,9 @@ void DemoMenu::draw(SDL_Renderer *r, int w, int h, const std::array<DemoTable, 4
     title_bar(tr_(Text::Help));
     float y = 80;
     for (auto id : {Text::HelpFlippers, Text::HelpLaunch, Text::HelpNudge, Text::HelpNewGame,
-                    Text::HelpOptions, Text::HelpTableMenu}) {
+                    Text::HelpOptions, Text::HelpTableMenu, Text::HelpPlayers, Text::HelpPanel}) {
       text(tr_(id), 70, y, 2, white);
-      y += 26;
+      y += 22;
     }
     y += 14;
     for (auto id : {Text::HelpImport1, Text::HelpImport2, Text::HelpImport3}) {

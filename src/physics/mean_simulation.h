@@ -137,6 +137,19 @@ public:
   void debug_mode5_award(bool tilt,bool reject);
   std::array<std::int32_t,5> capture_delays() const;
   std::uint64_t score() const { return score_.value(); }
+  // Original F1..F8 player selection (408ae0 / 408a48 semantics).
+  void start_game(unsigned players);
+  bool add_players(unsigned players);
+  unsigned player_count() const { return player_count_; }
+  unsigned current_player() const { return current_player_; }
+  std::uint64_t player_score(unsigned player) const {
+    return player == current_player_ ? score_.value() : players_.at(player - 1).score.value();
+  }
+  std::vector<std::uint64_t> player_scores() const {
+    std::vector<std::uint64_t> out;
+    for (unsigned i = 1; i <= player_count_; ++i) out.push_back(player_score(i));
+    return out;
+  }
   int contact_frame(unsigned index) const {
     return index==3?lane_saver_frame_:contact_animations_.at(index).displayed_frame;
   }
@@ -423,6 +436,15 @@ private:
   unsigned nudge_ticks_=0;
   unsigned drains_ = 0, score_events_ = 0;
   MeanScore score_;
+  struct PlayerSlot {
+    MeanScore score{0};
+    std::array<std::uint8_t, 52> record{};
+    std::uint32_t bonus_08 = 0;
+    std::uint16_t ball_0e = 1, extra_10 = 0, mult_12 = 1, held_14 = 0;
+  };
+  std::array<PlayerSlot, 8> players_;
+  unsigned player_count_ = 1, current_player_ = 1;
+  void reset_player_slots();
   MeanMaterialBundleState material_state_;
   MeanCaptureTickState capture_state_;
   MeanUpperCaptureState upper_state_;

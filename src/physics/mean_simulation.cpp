@@ -1441,6 +1441,7 @@ bool MeanSimulation::switch_step() {
     }
   } else if (layer == 0 && mask == 2 && ball_.i32(4) > 250 * 65536 &&
              x >= 160) {
+    audio_requests_.push_back({0x5c, 8, 7, 0x437d80}); // Original41dc0d.
     if (static_cast<std::int16_t>(ball_.u16(0x58)) < 2)
       ball_.put16(0x58, 1);
     mean_set_layer(ball_, 1, dat_base_);

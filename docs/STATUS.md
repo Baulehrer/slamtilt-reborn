@@ -1592,3 +1592,10 @@ Browser HTML: Vivaldi 4x4 canvas collapse fixed by explicit stage-filling CSS. C
   `analysis/stim-pcm-all-orders-survey.json` and evidence STIM-PCM-2026-11.
 - The initial experiment has since been superseded by the v6 build; see the
   later STIM-PCM-2026-11 evidence for its scope and remaining unknowns.
+
+## 2026-11-27 Mean audio call-site audit (Demo 31192e0b / Retail 185d5893)
+- Disassembled every engine-object sound call (+0x5c SFX, +0x80/+0x8c stops, +0x84/+0x88/+0x90 music) in the Mean code. Demo and Retail Mean call sites are identical.
+- FIXED: `41dc0d` launch-lane layer0→1 transfer plays descriptor `0x437d80` (edx 8, ebx 7) that the port never requested. PCM `0x68482`/`0x2622`/period `0xe2` lies between `0x437d5c` and `0x437da4`; `verify_mean_sample_pcm_original` resolves it from the original image. Replay states are unchanged; Retail acceptance baselines gain only these events.
+- OPEN: minigame service +0x94 (`405814`, sites `41815e`/`418939`/`418ace`) writes the tracker period field (+0x0c) of music channel 3, giving a speed-dependent pitch. The lift stores the value only in emulated memory, and the libxmp-based tracker does not apply it. Fixing this needs a libxmp channel period override.
+- Mode-finish helpers `416a88`/`41793c`/`41bcf8`/`41bd48` (order 62) have no direct or data references; no deviation shown.
+- Pirate/Space/Demon: original code requests only +0x5c/80/84/88/8c/90; the retail call observer forwards all six.

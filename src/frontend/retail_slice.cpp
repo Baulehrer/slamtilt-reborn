@@ -104,9 +104,9 @@ int main(int argc,char** argv){
    if(stored){const auto ptr=m.rd(0x46c498,4);for(unsigned i=0;i<stored->size();++i)m.wr(ptr+i,(*stored)[i],1);scores_loaded=true;}
    else if(!score_store.error.empty()){boot_options.error=score_store.error;std::cerr<<score_store.error<<'\n';highscore_path.clear();}
   }
-  auto saved_records=records();const auto initial_image=m.image,initial_runtime=m.runtime,initial_dat=m.dat;
+  auto saved_records=records();auto attempted_records=saved_records;const auto initial_image=m.image,initial_runtime=m.runtime,initial_dat=m.dat;
   std::map<unsigned,std::vector<json>> ui_events;if(!ui_events_path.empty()){const auto schedule=read_json(ui_events_path);for(const auto&e:schedule.at("events"))ui_events[e.at("frame")].push_back(e);}
-  Owner<SDL_Window,SDL_DestroyWindow> window(SDL_CreateWindow(("Slamtilt - Reborn | "+definition.display_name+(presenting?"":" — Native Vertical Slice")).c_str(),640,900,SDL_WINDOW_RESIZABLE),SDL_DestroyWindow);check(bool(window));
+  Owner<SDL_Window,SDL_DestroyWindow> window(SDL_CreateWindow(("Slamtilt Reborn | "+definition.display_name+(presenting?"":" — Native Vertical Slice")).c_str(),640,900,SDL_WINDOW_RESIZABLE),SDL_DestroyWindow);check(bool(window));
   if(presenting){check(SDL_SetWindowSize(window.get(),boot_options.settings.window_width,boot_options.settings.window_height));if(boot_options.settings.fullscreen)check(SDL_SetWindowFullscreen(window.get(),true));}
   else if(fullscreen)check(SDL_SetWindowFullscreen(window.get(),true));
   check(SDL_StartTextInput(window.get()));
@@ -136,6 +136,7 @@ int main(int argc,char** argv){
   constexpr std::array<unsigned,3> pose_addresses={0x46c786,0x46c76c,0x46c752};
   unsigned tick=0;bool running=true;json states=json::array(),globals=json::array(),poses_trace=json::array(),lifecycle=json::array(),scores=json::array(),lamp_states=json::array(),raw_states=json::array(),ball_pools=json::array(),aux_states=json::array(),weapon_states=json::array(),clock_states=json::array(),mode_aux_states=json::array(),video_states=json::array(),variant_states=json::array(),ui_frames=json::array();bool paused=false;
   bool audio_enabled=false,audio_focus=true,audio_device_paused=false;unsigned audio_requests=0;int audio_queued=0;json audio_events=json::array();
+  std::vector<std::pair<unsigned,std::array<int,2>>> visible_balls;visible_balls.reserve(8); // reused every frame
 #ifdef SLAM_AUDIO_XMP
   std::unique_ptr<slam::NativeAudio> audio;
   if((table=="space"||table=="demon")&&!no_audio&&(!frames||force_audio)){
@@ -242,7 +243,7 @@ int main(int argc,char** argv){
 #ifdef SLAM_AUDIO_XMP
    if(audio){audio->set_paused(!audio_focus||(presenting&&(options.open||paused)));if(presenting)audio->set_levels(options.settings.volume,options.settings.music_volume,options.settings.sfx_volume);audio->pump();audio_queued=audio->queued_bytes();audio_device_paused=audio->device_paused();}
 #endif
-   if(m.rd(0x46c6ac,4)==0&&!highscore_path.empty()&&records()!=saved_records){const auto current=records();if(score_store.save(highscore_path,current))saved_records=current;else options.error=score_store.error;}
+   if(m.rd(0x46c6ac,4)==0&&!highscore_path.empty()&&records()!=attempted_records){const auto current=records();attempted_records=current;/* one disk write per record change; a failure is reported once, not retried every frame */if(score_store.save(highscore_path,current))saved_records=current;else options.error=score_store.error;}
    const auto render_started=profiling?SDL_GetTicksNS():0;
    if(profiling)post_step_ns+=render_started-simulation_finished;
    if(presenting)check(SDL_SetRenderTarget(renderer.get(),scene.get()));
@@ -256,7 +257,7 @@ int main(int argc,char** argv){
     }const SDL_FRect d{float(l.x),float(l.y)+field_y,float(l.width),float(l.height)};check(SDL_RenderTexture(renderer.get(),lamp_textures[i].get(),nullptr,&d));}
    for(unsigned i=0;i<sprites.size();++i){const auto&s=sprites[i];const auto pose=m.rd(pose_addresses[i],2);const auto rgba=slam::compose_table_flipper(flipper_profiles[i],s,s.frame(pose),image,m.image,m.dat);check(SDL_UpdateTexture(flipper_textures[i].get(),nullptr,rgba.data(),s.width*4));const SDL_FRect d{float(s.x),float(s.y)+field_y,float(s.width),float(s.height)};check(SDL_RenderTexture(renderer.get(),flipper_textures[i].get(),nullptr,&d));}
    const auto ball_count=m.rd(0x46c67c,4);if(ball_count>8)throw std::runtime_error("Invalid original ball count");
-   std::vector<std::pair<unsigned,std::array<int,2>>> visible_balls;
+   visible_balls.clear();
    for(unsigned ball_index=0;ball_index<ball_count;++ball_index){
     const auto b=m.rd(0x454b68,4)+100*ball_index;
     visible_balls.push_back({b,slam::ball_display_position(std::int32_t(m.rd(b,4)),std::int32_t(m.rd(b+4,4)),std::int32_t(m.rd(b+8,4)),std::int32_t(m.rd(b+12,4)),frames?0:unsigned(accumulator/1000000))});

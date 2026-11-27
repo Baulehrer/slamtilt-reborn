@@ -3,6 +3,7 @@
 #include "mean_sample_mixer.h"
 #include "stim_player.h"
 #include <SDL3/SDL.h>
+#include <string>
 namespace slam {
 class NativeAudio {
 public:
@@ -24,9 +25,17 @@ public:
   void restart();
   int queued_bytes() const;
   bool device_paused() const { return SDL_AudioDevicePaused(SDL_GetAudioStreamDevice(stream_)); }
+  // Runtime SDL failures (e.g. a lost output device) silence audio instead of
+  // ending the game. Construction failures still throw.
+  bool failed() const { return failed_; }
+  const std::string &error() const { return error_; }
 
 private:
   void open_device();
+  void fail() const;
+  mutable bool failed_ = false;
+  mutable std::string error_;
+  float master_gain_ = -1.0f;
   std::unique_ptr<StimPlayer> player_;
   std::unique_ptr<MeanMusicSequencer> mean_;
   SDL_AudioStream *stream_ = nullptr;

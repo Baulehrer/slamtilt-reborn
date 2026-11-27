@@ -1,4 +1,4 @@
-# Slamtilt – Reborn
+# Slamtilt Reborn
 
 **Mean Machines · The Pirate · Ace of Space · Night of the Demon**
 

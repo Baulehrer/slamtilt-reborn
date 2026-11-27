@@ -1,5 +1,6 @@
 #include "frontend/ui_skin.h"
 #include "assets/mean_import.h"
+#include "core/atomic_file.h"
 #include <SDL3/SDL.h>
 #include <atomic>
 #include <filesystem>
@@ -98,9 +99,16 @@ struct Setup {
     if (result.string().find_first_of("\r\n") != std::string::npos)
       throw std::runtime_error("Please use a folder without line breaks in its name.");
     const auto temp = prefs / pref_temp;
-    { std::ofstream output(temp); output << result.string() << '\n';
+    { std::ofstream output(temp, std::ios::trunc); output << result.string() << '\n';
+      output.flush();
       if (!output) throw std::runtime_error("Cannot save the selected data folder."); }
-    fs::rename(temp, prefs / pref_file);
+    try {
+      slam::atomic_replace_file(temp, prefs / pref_file);
+    } catch (const std::exception &) {
+      std::error_code ignored;
+      fs::remove(temp, ignored);
+      throw std::runtime_error("Cannot save the selected data folder.");
+    }
   }
   void choose(fs::path path) {
     path = fs::absolute(path);

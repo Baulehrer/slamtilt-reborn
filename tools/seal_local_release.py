@@ -23,7 +23,7 @@ for name in required:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     files.append({'name': name, 'bytes': path.stat().st_size, 'sha256': digest})
 manifest = {
-    'project': 'Slamtilt - Reborn', 'version': args.release.name,
+    'project': 'Slamtilt Reborn', 'version': args.release.name,
     'publication': 'LOCAL_ONLY', 'original_game_data_in_runtime': False,
     'windows_signed': False, 'arm64_physical_hardware_verified': False,
     'assets': files,

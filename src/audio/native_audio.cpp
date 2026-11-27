@@ -26,18 +26,27 @@ NativeAudio::~NativeAudio() {
   SDL_DestroyAudioStream(stream_);
   SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }
+void NativeAudio::fail() const {
+  if (!failed_)
+    error_ = std::string("Audio disabled: ") + SDL_GetError();
+  failed_ = true;
+}
 int NativeAudio::queued_bytes() const {
+  if (failed_)
+    return 0;
   const auto bytes = SDL_GetAudioStreamQueued(stream_);
-  if (bytes < 0)
-    throw std::runtime_error(SDL_GetError());
+  if (bytes < 0) {
+    fail();
+    return 0;
+  }
   return bytes;
 }
 void NativeAudio::pump() {
-  if (paused_)
+  if (paused_ || failed_)
     return;
   // About100ms of sourcePCM. SDL handles device resampling/channel conversion.
   std::array<std::int16_t, 2048> buffer{};
-  while (queued_bytes() < StimPlayer::sample_rate * 4 / 10) {
+  while (!failed_ && queued_bytes() < StimPlayer::sample_rate * 4 / 10) {
     if (mean_)
       mean_->render(buffer.data(), buffer.size() / 2);
     else
@@ -55,23 +64,30 @@ void NativeAudio::pump() {
                                       sfx_gain_);
     }
     if (!SDL_PutAudioStreamData(stream_, buffer.data(), sizeof(buffer)))
-      throw std::runtime_error(SDL_GetError());
+      fail();
   }
 }
 void NativeAudio::set_levels(float master, float music, float sfx) {
   music_gain_ = audio_gain(music);
   sfx_gain_ = audio_gain(sfx);
-  if (!SDL_SetAudioStreamGain(stream_, audio_gain(master)))
-    throw std::runtime_error(SDL_GetError());
+  const float gain = audio_gain(master);
+  if (failed_ || gain == master_gain_)
+    return; // called every frame; only touch SDL when the level changes
+  if (SDL_SetAudioStreamGain(stream_, gain))
+    master_gain_ = gain;
+  else
+    fail();
 }
 void NativeAudio::set_paused(bool paused) {
   if (paused == paused_)
     return;
+  paused_ = paused;
+  if (failed_)
+    return;
   const bool ok = paused ? SDL_PauseAudioStreamDevice(stream_)
                          : SDL_ResumeAudioStreamDevice(stream_);
   if (!ok)
-    throw std::runtime_error(SDL_GetError());
-  paused_ = paused;
+    fail();
 }
 void NativeAudio::set_mean_samples(const std::vector<std::uint8_t> &dat) {
   samples_ = std::make_unique<MeanSampleMixer>(dat);
@@ -112,14 +128,14 @@ void NativeAudio::request(int service, int bank, int order,
     mean_->request84(bank, order);
   } else
     throw std::runtime_error("Unsupported Mean sound service");
-  if (changes_foreground && !SDL_ClearAudioStream(stream_))
-    throw std::runtime_error(SDL_GetError());
+  if (changes_foreground && !failed_ && !SDL_ClearAudioStream(stream_))
+    fail();
 }
 void NativeAudio::restart() {
   if (samples_)
     samples_->reset();
-  if (!SDL_ClearAudioStream(stream_))
-    throw std::runtime_error(SDL_GetError());
+  if (!failed_ && !SDL_ClearAudioStream(stream_))
+    fail();
   if (mean_)
     mean_->reset();
   else

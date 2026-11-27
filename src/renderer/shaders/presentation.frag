@@ -38,9 +38,17 @@ void main(){
     color.b=texture(source_image,sample_uv-shift).b;
   }
   float l=dot(color,vec3(.2126,.7152,.0722));color=mix(vec3(l),color,light.w);
-  if(light.y>0.)color+=texture(glow_image,v).rgb*light.y;
+  // Add light in linear space: gamma-space addition washes out highlights.
+  if(light.y>0.){
+    vec3 glow=texture(glow_image,v).rgb;
+    color=pow(pow(max(color,vec3(0)),vec3(2.2))+pow(glow,vec3(2.2))*light.y*1.6,vec3(1./2.2));
+  }
+  // Scanlines need ~3 output rows per source row; below that they alias into
+  // moire at fractional zoom levels, so fade them out smoothly.
+  float rows_per_texel=shape.w*shape.y;
+  float scan_weight=crt.x*smoothstep(1.5,3.,rows_per_texel);
   float scan=.5+.5*cos(v.y/shape.y*6.2831853);
-  color*=1.-crt.x*scan*.65;
+  color*=1.-scan_weight*scan*.65;
   float column=mod(floor(gl_FragCoord.x),3.);
   vec3 mask_color=column<1.?vec3(1.,.72,.72):column<2.?vec3(.72,1.,.72):vec3(.72,.72,1.);
   color*=mix(vec3(1),mask_color,crt.y);

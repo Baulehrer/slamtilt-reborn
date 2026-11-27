@@ -31,7 +31,7 @@ def verify(index):
   for key in ['actual_alt_tab','manual_pause_preserved','simulation_suspended','audio_suspend_resume','F10_return']:assert c[key],(c['table'],key)
  e=r['endurance'];assert e['status']=='VERIFIED_BOUNDED_REALTIME'and e['total_logical_session_steps']==240000 and len(e['cases'])==4
  with tarfile.open(ROOT/archive)as tar:
-  m=next(m for m in tar.getmembers()if m.name.endswith('/frontend-bundle.json'));prefix=m.name[:-len('frontend-bundle.json')];manifest=json.load(tar.extractfile(m));assert manifest['project']=='Slamtilt - Reborn'and not manifest['original_assets_included']
+  m=next(m for m in tar.getmembers()if m.name.endswith('/frontend-bundle.json'));prefix=m.name[:-len('frontend-bundle.json')];manifest=json.load(tar.extractfile(m));assert manifest['project']in('Slamtilt Reborn','Slamtilt - Reborn')and not manifest['original_assets_included']
   for path,h in manifest['files'].items():
    assert not path.startswith('/')and '..'not in Path(path).parts
    member=tar.getmember(prefix+path);assert member.isfile()and hashlib.sha256(tar.extractfile(member).read()).hexdigest()==h,path
@@ -50,7 +50,7 @@ def verify(index):
  assert len(r['visuals']['cases'])==12 and r['menu']['partial_import_rolls_back']and r['menu']['classic_modern_theme_persistence']
  assert r['review']['status']=='VERIFIED_TARGETED_REVIEW'and r['review']['sanitizers_pass']
  assert sha(r['camera']['source_fixture'])==r['camera']['source_sha256']
- return dict(status='VERIFIED_BOUNDED_RC',project='Slamtilt - Reborn',archive=archive,archive_sha256=digest,review_complete=True,real_alt_tab_four_tables=True,older_runtime_verified=True,real_session_minutes=20,logical_session_steps=240000,controlled_background_replay_tables=x['controlled_background_replay_tables'],qa_sdl_probe_tables=x['qa_sdl_probe_tables'],mean_whole_original_trajectory_equivalence=False,scope='Supported build/profile/currenthostGPU plus actual Debian12. Demon timing uses explicitly controlled background focus and QA-only SDL call instrumentation; earlier timing failures retained, cause unknown. Mean Original components only; subjective feel/hearing, all seeds and universal drivers unclaimed.')
+ return dict(status='VERIFIED_BOUNDED_RC',project='Slamtilt Reborn',archive=archive,archive_sha256=digest,review_complete=True,real_alt_tab_four_tables=True,older_runtime_verified=True,real_session_minutes=20,logical_session_steps=240000,controlled_background_replay_tables=x['controlled_background_replay_tables'],qa_sdl_probe_tables=x['qa_sdl_probe_tables'],mean_whole_original_trajectory_equivalence=False,scope='Supported build/profile/currenthostGPU plus actual Debian12. Demon timing uses explicitly controlled background focus and QA-only SDL call instrumentation; earlier timing failures retained, cause unknown. Mean Original components only; subjective feel/hearing, all seeds and universal drivers unclaimed.')
 def main():
  p=argparse.ArgumentParser();p.add_argument('--index',default='analysis/reborn-release-island.json');p.add_argument('--output',type=Path);p.add_argument('--negative-tests',action='store_true');a=p.parse_args();result=verify(a.index)
  if a.negative_tests:

@@ -41,6 +41,12 @@ struct Presentation::Impl {
   bool resize(Layer& l,int w,int h) {
     if(l.w==w && l.h==h)return true;
     clear(l);
+    // Never keep a half-built layer: release whatever was created on failure.
+    const bool ok=build(l,w,h);
+    if(!ok)clear(l);
+    return ok;
+  }
+  bool build(Layer& l,int w,int h) {
     l.a=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,w,h);
     l.b=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,w,h);
     if(!l.a || !l.b)return false;
@@ -111,19 +117,27 @@ void Presentation::draw(SDL_Texture* source,const SDL_FRect& dest,const VisualSe
     float scale_x=1,scale_y=1;SDL_GetRenderScale(r,&scale_x,&scale_y);
     SDL_SetRenderScale(r,1,1);SDL_SetRenderClipRect(r,nullptr);
     const auto pass=[&](SDL_Texture* target,SDL_Texture* input,std::array<float,4> uniform) {
-      if(!SDL_SetRenderTarget(r,target) || !SDL_SetGPURenderStateFragmentUniforms(impl_->bloom_state,0,uniform.data(),sizeof(uniform)) ||
-        !SDL_SetGPURenderState(r,impl_->bloom_state) || !SDL_RenderTexture(r,input,nullptr,nullptr) || !SDL_SetGPURenderState(r,nullptr))
-        throw std::runtime_error(SDL_GetError());
+      return SDL_SetRenderTarget(r,target) && SDL_SetGPURenderStateFragmentUniforms(impl_->bloom_state,0,uniform.data(),sizeof(uniform)) &&
+        SDL_SetGPURenderState(r,impl_->bloom_state) && SDL_RenderTexture(r,input,nullptr,nullptr) && SDL_SetGPURenderState(r,nullptr);
     };
-    if(bloom>0){pass(l.a,source,{0,0,0,1});pass(l.b,l.a,{1.f/w,0,0,0});pass(l.a,l.b,{0,1.f/h,0,0});}
+    const bool blurred=bloom<=0 || (pass(l.a,source,{0,0,0,1}) && pass(l.b,l.a,{1.f/w,0,0,0}) && pass(l.a,l.b,{0,1.f/h,0,0}));
+    // Always restore the caller's target, scale and clip, also after a failed pass.
+    SDL_SetGPURenderState(r,nullptr);
     SDL_SetRenderTarget(r,previous);SDL_SetRenderScale(r,scale_x,scale_y);SDL_SetRenderClipRect(r,clipped?&clip:nullptr);
+    if(!blurred) {
+      impl_->message=std::string("GPU effects disabled: ")+SDL_GetError();impl_->ready=false;
+      SDL_Log("%s",impl_->message.c_str());SDL_RenderTexture(r,source,nullptr,&dest);return;
+    }
     float sw=1,sh=1;SDL_GetTextureSize(source,&sw,&sh);
     const std::array<float,16> uniforms{{1/sw,1/sh,dest.w,dest.h,settings.strength,bloom,dmd?0:settings.sharpness,dmd?1:settings.saturation,
       dmd?0:settings.scanlines,dmd?0:settings.mask,dmd?0:settings.curvature,dmd?0:settings.chromatic,
       !dmd && settings.preset==1?1.f:0.f,dmd?1.f:0.f,0,0}};
-    if(!SDL_SetGPURenderStateFragmentUniforms(l.composite,0,uniforms.data(),sizeof(uniforms)) || !SDL_SetGPURenderState(r,l.composite) ||
-       !SDL_RenderTexture(r,source,nullptr,&dest) || !SDL_SetGPURenderState(r,nullptr))throw std::runtime_error(SDL_GetError());
-    return;
+    if(SDL_SetGPURenderStateFragmentUniforms(l.composite,0,uniforms.data(),sizeof(uniforms)) && SDL_SetGPURenderState(r,l.composite) &&
+       SDL_RenderTexture(r,source,nullptr,&dest) && SDL_SetGPURenderState(r,nullptr))
+      return;
+    SDL_SetGPURenderState(r,nullptr);
+    impl_->message=std::string("GPU effects disabled: ")+SDL_GetError();impl_->ready=false;
+    SDL_Log("%s",impl_->message.c_str());
   }
 #else
   (void)settings;(void)dmd;

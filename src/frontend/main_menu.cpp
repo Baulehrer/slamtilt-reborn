@@ -4,6 +4,8 @@
 #include "frontend/frontend_runtime.h"
 #include "frontend/port_options.h"
 #include "frontend/reborn_menu.h"
+#include "frontend/ui/demo_menu.h"
+#include "frontend/ui/play_stats.h"
 #include "frontend/ui_skin.h"
 #include <SDL3/SDL.h>
 #include <array>
@@ -272,7 +274,7 @@ int main(int argc, char **argv) {
     if (!import_path.empty())
       import(fs::absolute(import_path));
     auto *window =
-        SDL_CreateWindow("Slamtilt - Reborn", preview_width, preview_height,
+        SDL_CreateWindow("Slamtilt Reborn", preview_width, preview_height,
                          SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     check(window != nullptr);
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window_owner(
@@ -298,6 +300,21 @@ int main(int argc, char **argv) {
       options.settings.window_height = preview_height;
     }
     slam::RebornMenu menu_view;
+    slam::ui::DemoMenu demo;
+    demo.set_table(std::clamp(selected, 0, 3));
+    slam::ui::PlayStats stats;
+    stats.load(fs::absolute(config).parent_path() / "stats.json");
+    const auto stats_key = [&](int i) {
+      const auto &t = tables[std::size_t(i)];
+      return std::string(t.id) + "-" + slam::asset_source_name(t.source);
+    };
+    std::array<std::vector<slam::ui::ScoreEntry>, 4> scores;
+    const auto reload_scores = [&]() {
+      for (std::size_t i = 0; i < tables.size() && i < scores.size(); ++i)
+        scores[i] = slam::ui::load_table_scores(prefs, tables[i].id, tables[i].source);
+    };
+    reload_scores();
+    std::uint64_t launched_ms = 0;
     SDL_Texture *background = nullptr;
     std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)>
         background_owner(nullptr, SDL_DestroyTexture);
@@ -374,7 +391,18 @@ int main(int argc, char **argv) {
         return;
       }
       journal.push_back({{"event", "launched"}, {"table", t.id}});
+      launched_ms = SDL_GetTicks();
       SDL_HideWindow(window);
+    };
+    // One fresh Dialog per request; SDL always invokes `chosen`, which frees
+    // the heap-held shared_ptr, also when the user cancels.
+    const auto open_import_dialog = [&]() {
+      if (dialog_open)
+        return;
+      dialog = std::make_shared<Dialog>();
+      dialog_open = true;
+      SDL_ShowOpenFolderDialog(chosen, new std::shared_ptr<Dialog>(dialog),
+                               window, nullptr, false);
     };
     auto choose_source=[&](slam::AssetSource source){
       const int i=selected<4?selected:source_table;auto& table=tables[i];const auto previous=table.source;
@@ -397,6 +425,14 @@ int main(int argc, char **argv) {
           options.load(true);
           status = code ? "Table exited with an error. Your data is preserved."
                         : "Choose your next table";
+          if (!code && !exercise) {
+            std::string stats_error;
+            if (!stats.record(stats_key(selected), (SDL_GetTicks() - launched_ms) / 1000,
+                              stats_error))
+              status = stats_error;
+          }
+          reload_scores();
+          demo.note_activity();
         } else {
           SDL_Event pending;
           while (SDL_PollEvent(&pending))
@@ -461,15 +497,85 @@ int main(int argc, char **argv) {
       const auto boxes =
           slam::RebornMenu::regions(w, h, !options.settings.modern_menu);
       const auto source_boxes=slam::RebornMenu::source_regions(w,h,!options.settings.modern_menu);
+      std::array<slam::ui::DemoTable, 4> demo_views;
+      for (std::size_t i = 0; i < demo_views.size(); ++i) {
+        const auto &t = tables[i];
+        const auto key = stats_key(int(i));
+        const auto played = stats.get(key);
+        demo_views[i] = {t.id, t.title, t.location().data / t.dat,
+                         fs::exists(t.location().data / t.dat) &&
+                             fs::is_directory(t.location().prepared),
+                         t.source,
+                         !t.location(slam::AssetSource::WindowsDat).data.empty(),
+                         !t.location(slam::AssetSource::AmigaAdf).data.empty(),
+                         played.games, played.seconds, scores[i]};
+      }
+      const bool modern = options.settings.modern_menu;
       SDL_Event e;
       while (gamepad.poll(e,options.settings.keys,options.settings.gamepad_buttons,true,options.gamepad_binding())) {
         if (e.type == SDL_EVENT_QUIT ||
             e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
           running = false;
+        // Sub-screens use Escape for "back", and any key during the attract
+        // loop only wakes the menu: neither may open the options overlay.
+        if (modern && !options.open && e.type == SDL_EVENT_KEY_DOWN &&
+            (demo.attract() || (e.key.key == SDLK_ESCAPE &&
+                                demo.screen() != slam::ui::DemoScreen::Main))) {
+          demo.handle(e, w, h, demo_views);
+          continue;
+        }
         if (options.handle(e))
           continue;
         if (options.open)
           continue;
+        if (modern) {
+          auto ev = e;
+          if (ev.type == SDL_EVENT_MOUSE_MOTION || ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+            int ww, wh;
+            SDL_GetWindowSize(window, &ww, &wh);
+            if (ww <= 0 || wh <= 0)
+              continue;
+            auto &x = ev.type == SDL_EVENT_MOUSE_MOTION ? ev.motion.x : ev.button.x;
+            auto &y = ev.type == SDL_EVENT_MOUSE_MOTION ? ev.motion.y : ev.button.y;
+            x = x * float(w) / float(ww);
+            y = y * float(h) / float(wh);
+          }
+          const auto result = demo.handle(ev, w, h, demo_views);
+          selected = demo.table();
+          using Action = slam::ui::DemoAction;
+          switch (result.action) {
+          case Action::Start:
+            selected = result.table;
+            start();
+            break;
+          case Action::Options: {
+            SDL_Event key{};
+            key.type = SDL_EVENT_KEY_DOWN;
+            key.key.key = SDLK_ESCAPE;
+            options.handle(key);
+            break;
+          }
+          case Action::Import:
+            open_import_dialog();
+            break;
+          case Action::Quit:
+            running = false;
+            break;
+          case Action::SourcePc:
+          case Action::SourceAmiga:
+            selected = result.table;
+            choose_source(result.action == Action::SourceAmiga
+                              ? slam::AssetSource::AmigaAdf
+                              : slam::AssetSource::WindowsDat);
+            reload_scores();
+            break;
+          case Action::None:
+            break;
+          }
+          if (process)
+            break;
+          continue;
+        }
         bool activate = false;
         if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
           if (e.key.key >= SDLK_1 && e.key.key <= SDLK_4)
@@ -493,14 +599,8 @@ int main(int argc, char **argv) {
           } else if(e.key.key==SDLK_F3){
             const auto source=tables[selected<4?selected:source_table].source;
             choose_source(source==slam::AssetSource::WindowsDat?slam::AssetSource::AmigaAdf:slam::AssetSource::WindowsDat);
-          } else if (e.key.key == SDLK_F2 && !dialog_open) {
-            dialog->done = false;
-            dialog->path.clear();
-            dialog->error.clear();
-            dialog_open = true;
-            SDL_ShowOpenFolderDialog(chosen,
-                                     new std::shared_ptr<Dialog>(dialog),
-                                     window, nullptr, false);
+          } else if (e.key.key == SDLK_F2) {
+            open_import_dialog();
           }
         }
         if (e.type == SDL_EVENT_MOUSE_MOTION ||
@@ -542,12 +642,8 @@ int main(int argc, char **argv) {
             key.type = SDL_EVENT_KEY_DOWN;
             key.key.key = SDLK_ESCAPE;
             options.handle(key);
-          } else if (selected == 6 && !dialog_open) {
-            dialog = std::make_shared<Dialog>();
-            dialog_open = true;
-            SDL_ShowOpenFolderDialog(chosen,
-                                     new std::shared_ptr<Dialog>(dialog),
-                                     window, nullptr, false);
+          } else if (selected == 6) {
+            open_import_dialog();
           } else if (selected == 5)
             running = false;
         }
@@ -564,9 +660,12 @@ int main(int argc, char **argv) {
                     !tables[i].location(slam::AssetSource::AmigaAdf).data.empty()};
       SDL_SetRenderDrawColor(renderer, 3, 5, 8, 255);
       SDL_RenderClear(renderer);
-      menu_view.draw(renderer, w, h, selected, views, status, background,
-                     !options.settings.modern_menu,
-                     options.settings.reduced_motion);
+      if (options.settings.modern_menu)
+        demo.draw(renderer, w, h, demo_views, status, options.settings.language,
+                  options.settings.reduced_motion);
+      else
+        menu_view.draw(renderer, w, h, std::clamp(selected, 0, 6), views, status,
+                       background, true, options.settings.reduced_motion);
       options.draw(renderer, w, h);
       if (!capture.empty() && frames && frame + 1 == frames) {
         auto *s = SDL_RenderReadPixels(renderer, nullptr);
@@ -586,7 +685,9 @@ int main(int argc, char **argv) {
       int logical_w = 0, logical_h = 0, pixel_w = 0, pixel_h = 0;
       SDL_GetWindowSize(window, &logical_w, &logical_h);
       SDL_GetRenderOutputSize(renderer, &pixel_w, &pixel_h);
-      f << json{{"project", "Slamtilt - Reborn"},
+      f << json{{"project", "Slamtilt Reborn"},
+                {"screen", demo.screen_name()},
+                {"language", options.settings.language},
                 {"renderer", SDL_GetRendererName(renderer)},
                 {"window_size", {logical_w, logical_h}},
                 {"render_size", {pixel_w, pixel_h}},

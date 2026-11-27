@@ -29,7 +29,7 @@ def main():
   original=config.read_bytes();before_dirs=set((w/'profile/SlamTiltNative/SlamTilt').glob('*-menu-data-*'))
   run('--import',bad,'--frames',1,ok=False)
   assert config.read_bytes()==original and set((w/'profile/SlamTiltNative/SlamTilt').glob('*-menu-data-*'))==before_dirs
-  theme_keys=['O','Tab','Tab','Tab','Tab','Tab','Right','Down','Down','Down','Return']
+  theme_keys=['O','Tab','Tab','Tab','Tab','Tab','Right','Down','Down','Down','Down','Return']
   keys.write_text(json.dumps(dict(events=[dict(frame=i,key=k)for i,k in enumerate(theme_keys)])))
   run('--frames',12,'--ui-events',keys,'--trace',w/'classic.json','--capture',work/'classic.bmp');assert read(w/'classic.json')['menu_style']=='classic'
   run('--frames',1,'--trace',w/'theme-reload.json');assert read(w/'theme-reload.json')['menu_style']=='classic'

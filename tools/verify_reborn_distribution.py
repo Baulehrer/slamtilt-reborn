@@ -58,7 +58,7 @@ def main():
     assert read(state/'audio.json')['events']==expected_audio,table
    sessions.append(dict(table=table,steps=n,exact=True,equivalence_target='native baseline + separate Original components'if table=='mean'else'configured Original Retail',whole_original_trajectory=table!='mean'));print('Debian Reborn',table,n,'PASS',flush=True)
  assert sha(archive)==archive_sha,'Archive changed during runtime acceptance'
- report=dict(legacy_audio_fixture=a.legacy_audio_fixture,status='VERIFIED',project='Slamtilt - Reborn',archive_sha256=archive_sha,actual_runtime=libc,image_id=meta['image_id'],abi_maxima=maxima,checkout_not_mounted=True,network_disabled=True,program_originals_readonly=True,empty_PATH_import_and_four_children=True,all_imported_files_exact=True,old_launcher_alias=True,accelerated_sessions=sessions,total_steps=sum(s['steps']for s in sessions),scope='Actual pinned Debian12 userspace/currenthost kernel, dummySDL. HostGPU/audio/endurance/focus separately recorded.')
+ report=dict(legacy_audio_fixture=a.legacy_audio_fixture,status='VERIFIED',project='Slamtilt Reborn',archive_sha256=archive_sha,actual_runtime=libc,image_id=meta['image_id'],abi_maxima=maxima,checkout_not_mounted=True,network_disabled=True,program_originals_readonly=True,empty_PATH_import_and_four_children=True,all_imported_files_exact=True,old_launcher_alias=True,accelerated_sessions=sessions,total_steps=sum(s['steps']for s in sessions),scope='Actual pinned Debian12 userspace/currenthost kernel, dummySDL. HostGPU/audio/endurance/focus separately recorded.')
  report['retail_only_inputs']=a.retail_only
  report['dat_only_inputs']=a.dat_only
  a.report.write_text(json.dumps(report,indent=2)+'\n');print('Reborn actual Debian12 runtime/import/four tables PASS',maxima)

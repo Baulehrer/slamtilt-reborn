@@ -1,13 +1,13 @@
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
-Name "Slamtilt - Reborn"
+Name "Slamtilt Reborn"
 VIProductVersion "1.4.0.0"
-VIAddVersionKey "ProductName" "Slamtilt - Reborn"
+VIAddVersionKey "ProductName" "Slamtilt Reborn"
 VIAddVersionKey "ProductVersion" "1.4"
 VIAddVersionKey "FileVersion" "1.4.0.0"
-VIAddVersionKey "FileDescription" "Slamtilt - Reborn Installer"
-VIAddVersionKey "LegalCopyright" "Slamtilt - Reborn contributors"
+VIAddVersionKey "FileDescription" "Slamtilt Reborn Installer"
+VIAddVersionKey "LegalCopyright" "Slamtilt Reborn contributors"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\Slamtilt Reborn"
 RequestExecutionLevel user
@@ -17,13 +17,13 @@ RequestExecutionLevel user
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-Section "Slamtilt - Reborn"
+Section "Slamtilt Reborn"
  SetOutPath "$INSTDIR"
  File /r "${STAGE}/*"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  CreateDirectory "$SMPROGRAMS\Slamtilt Reborn"
  CreateShortCut "$SMPROGRAMS\Slamtilt Reborn\Slamtilt Reborn.lnk" "$INSTDIR\bin\slamtilt.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "DisplayName" "Slamtilt - Reborn"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "DisplayName" "Slamtilt Reborn"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "DisplayVersion" "1.4"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "NoModify" 1

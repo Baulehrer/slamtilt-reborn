@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (1.5)
+
+- New name: **Slamtilt Reborn**.
+- New main menu in 90s Amiga demo style: copper raster bars, parallax starfield, chrome logo, sine scroller and an original pixel font. The original-artwork menu remains selectable as "Classic".
+- New menu screens: table select with preview, PC/Amiga data source, games played, time played and best scores; Hall of Fame; help; credits.
+- Attract mode: after 30 seconds without input the menu cycles through the logo, highscores, table previews and credits.
+- English/Deutsch selectable under Options → General.
+- Fixes: preference files are flushed to disk before replacement; a lost audio device now silences sound instead of ending the game; GPU effect failures restore render state and fall back to plain rendering; a failing highscore save is no longer retried every frame; per-frame timing samples no longer accumulate during normal play.
+- Faster rendering: lamp, flipper, contact and score textures are uploaded only when they change; the Mean debug DMD is drawn as one texture.
+- GPU effects: bloom is added in linear light; scanlines fade out at low zoom levels to avoid moiré.
+
 ## 1.4 — 2026-11-01
 
 - Improved tracker voice continuity across music banks, jingles and queued music changes on all four tables.

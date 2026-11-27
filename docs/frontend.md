@@ -1,6 +1,6 @@
 # Shared original-style frontend — 064
 
-Current frontend: **Slamtilt - Reborn**, Neo-90s Premium by default. Options → General selects Classic or reduced motion. See [Reborn release](reborn-release.md) and [review](reborn-review.md). Existing data paths and standalone aliases are retained.
+Current frontend: **Slamtilt Reborn**, a 90s Amiga-demo style menu (copper bars, starfield, sine scroller) with table select, Hall of Fame, help, credits, attract mode and play statistics. Options → General selects the Classic (original MENU.DAT art) menu, reduced motion and English/Deutsch. See [Reborn release](reborn-release.md) and [review](reborn-review.md). Existing data paths and standalone aliases are retained.
 
 RC3: F2 now imports all four tables directly from supported Windows DAT files, with no EXE required. Choose the DAT folder or its parent. See [current data requirements](dat-only-import.md). Earlier milestones below are retained for reference.
 

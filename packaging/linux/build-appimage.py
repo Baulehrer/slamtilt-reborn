@@ -14,7 +14,7 @@ app.mkdir();shutil.copytree(a.runtime,app/'usr',symlinks=True);
 for notice in ('nlohmann-json-MIT.txt','ancient-BSD-2-Clause.txt'):shutil.copyfile(ROOT/'LICENSES'/notice,app/'usr/LICENSES'/notice)
 shutil.copyfile(ROOT/'packaging/linux/reborn.svg',app/'slamtilt-reborn.svg');(app/'.DirIcon').symlink_to('slamtilt-reborn.svg')
 (app/'AppRun').write_text('#!/bin/sh\nset -eu\nAPPDIR=${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}\nexport LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\nexec "$APPDIR/usr/bin/slamtilt" "$@"\n');(app/'AppRun').chmod(0o755)
-(app/'slamtilt-reborn.desktop').write_text('[Desktop Entry]\nType=Application\nName=Slamtilt - Reborn\nComment=Four classic pinball tables, reborn\nExec=AppRun\nIcon=slamtilt-reborn\nCategories=Game;ArcadeGame;\nTerminal=false\n')
+(app/'slamtilt-reborn.desktop').write_text('[Desktop Entry]\nType=Application\nName=Slamtilt Reborn\nComment=Four classic pinball tables, reborn\nExec=AppRun\nIcon=slamtilt-reborn\nCategories=Game;ArcadeGame;\nTerminal=false\n')
 a.output.parent.mkdir(parents=True,exist_ok=True);env=dict(os.environ,ARCH='x86_64',APPIMAGE_EXTRACT_AND_RUN='1')
 subprocess.run([tool,'--no-appstream','--mksquashfs-opt','-processors','--mksquashfs-opt','2',app,a.output.resolve()],env=env,check=True)
 print(a.output)

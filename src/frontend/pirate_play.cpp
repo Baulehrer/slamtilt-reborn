@@ -124,7 +124,7 @@ int run_pirate_play(int argc,char**argv) {
     auto saved_records=session.highscores();
     PirateInputReplay replay;if(!replay_path.empty())replay.load(replay_path);
     PirateShotReplay shots;if(!shot_path.empty())shots.load(shot_path);
-    Owner<SDL_Window,SDL_DestroyWindow> window(SDL_CreateWindow("Slamtilt - Reborn | The Pirate",960,800,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIGH_PIXEL_DENSITY),SDL_DestroyWindow);
+    Owner<SDL_Window,SDL_DestroyWindow> window(SDL_CreateWindow("Slamtilt Reborn | The Pirate",960,800,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIGH_PIXEL_DENSITY),SDL_DestroyWindow);
     if(!window)throw std::runtime_error(SDL_GetError());
     Owner<SDL_Renderer,SDL_DestroyRenderer> renderer(create_presentation_renderer(window.get(),!frames||realtime_ms),SDL_DestroyRenderer);
     if(!renderer)throw std::runtime_error(SDL_GetError());

@@ -38,6 +38,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -249,7 +250,7 @@ int main(int argc, char **argv) {
     }
     if (!SDL_Init(SDL_INIT_VIDEO))
       throw std::runtime_error(SDL_GetError());
-    window=SDL_CreateWindow("Slamtilt - Reborn | Mean Machines",640,800,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    window=SDL_CreateWindow("Slamtilt Reborn | Mean Machines",640,800,SDL_WINDOW_RESIZABLE|SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if(!window)throw std::runtime_error(SDL_GetError());
     renderer=slam::create_presentation_renderer(window,options_preview || (frames==0 && !prepared_path.empty()));
     if(!renderer)throw std::runtime_error(SDL_GetError());
@@ -916,7 +917,7 @@ int main(int argc, char **argv) {
           "Mini-game preview requires prepared native simulation");
     if (!trace.empty())
       SDL_SetWindowTitle(
-          window, "Slamtilt - Reborn — original demo state replay (debug marker)");
+          window, "Slamtilt Reborn — original demo state replay (debug marker)");
     if (collision) {
       std::string table_name = std::filesystem::path(argv[1]).stem().string();
       std::transform(table_name.begin(), table_name.end(), table_name.begin(),
@@ -956,7 +957,7 @@ int main(int argc, char **argv) {
           !SDL_SetTextureScaleMode(ball_texture, SDL_SCALEMODE_NEAREST))
         throw std::runtime_error(SDL_GetError());
       SDL_SetWindowTitle(window,
-                         "Slamtilt - Reborn — original demo ball trace (replay)");
+                         "Slamtilt Reborn — original demo ball trace (replay)");
     }
     if(lane_saver_preview){
       if(!simulation)throw std::runtime_error("Mean simulation required");
@@ -972,7 +973,7 @@ int main(int argc, char **argv) {
     if (simulation)
       SDL_SetWindowTitle(
           window,
-          "Slamtilt - Reborn | Mean Machines: Enter launch, Shift flippers, Alt/Space nudge, P pause, R reset");
+          "Slamtilt Reborn | Mean Machines: Enter launch, Shift flippers, Alt/Space nudge, P pause, R reset");
     std::vector<slam::FlipperFrames> flipper_frames, contact_frames;
     if (simulation) {
       flipper_frames = slam::load_mean_flippers(argv[1], image);
@@ -1120,6 +1121,18 @@ int main(int argc, char **argv) {
     }
     const auto presentation_started=SDL_GetTicksNS();
     std::vector<double> frame_ms;
+    // Upload caches: textures are re-uploaded only when their frame changes.
+    // A render device reset invalidates them (see event loop).
+    std::vector<int> uploaded_lamps(lamp_textures.size(), -1);
+    std::vector<int> uploaded_flippers(flipper_textures.size(), -1);
+    std::optional<std::uint64_t> uploaded_score;
+    std::array<std::uint8_t, 960> ball_rgba{};
+    SDL_Texture *dmd_panel_texture = nullptr;
+    const auto invalidate_uploads = [&] {
+      std::fill(uploaded_lamps.begin(), uploaded_lamps.end(), -1);
+      std::fill(uploaded_flippers.begin(), uploaded_flippers.end(), -1);
+      uploaded_score.reset();
+    };
     auto previous = SDL_GetTicks();
     while (running) {
       const auto frame_started=SDL_GetTicksNS();
@@ -1154,6 +1167,8 @@ int main(int argc, char **argv) {
       }
       SDL_Event event;
       while (gamepad.poll(event,options.settings.keys,options.settings.gamepad_buttons,options.open||paused,options.gamepad_binding())) {
+        if (event.type == SDL_EVENT_RENDER_DEVICE_RESET)
+          invalidate_uploads();
         if (event.type == SDL_EVENT_QUIT || event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED)
           running = false;
         if(event.type==SDL_EVENT_WINDOW_FOCUS_LOST || event.type==SDL_EVENT_WINDOW_FOCUS_GAINED ||
@@ -1231,7 +1246,7 @@ int main(int argc, char **argv) {
           if (event.key.key == SDLK_R && simulation) {
             restart_session();
             SDL_SetWindowTitle(
-                window, "Slamtilt - Reborn | Mean Machines: Enter launch, Shift flippers, Alt/Space nudge, P pause, R reset");
+                window, "Slamtilt Reborn | Mean Machines: Enter launch, Shift flippers, Alt/Space nudge, P pause, R reset");
           }
           if (event.key.key == SDLK_C && collision_texture)
             collision = !collision;
@@ -1339,7 +1354,7 @@ int main(int argc, char **argv) {
       }
       if (simulation && simulation->ball_number() != displayed_ball) {
         displayed_ball = simulation->ball_number();
-        const auto title = "Slamtilt - Reborn | Mean Machines - Ball " +
+        const auto title = "Slamtilt Reborn | Mean Machines - Ball " +
                            std::to_string(displayed_ball) +
                            ": Enter launch, Shift flippers, R reset";
         SDL_SetWindowTitle(window, simulation->game_over() && !slam::cabinet_dmd_enabled()
@@ -1374,9 +1389,13 @@ int main(int argc, char **argv) {
         const auto &lamp = lamps[i];
         const SDL_FRect dest{float(lamp.x), float(lamp.y) - scroll,
                              float(lamp.width), float(lamp.height)};
-        if (!SDL_UpdateTexture(lamp_textures[i], nullptr, lamp.rgba[on].data(),
-                               lamp.width * 4) ||
-            !SDL_RenderTexture(renderer, lamp_textures[i], nullptr, &dest))
+        if (uploaded_lamps[i] != on) {
+          if (!SDL_UpdateTexture(lamp_textures[i], nullptr, lamp.rgba[on].data(),
+                                 lamp.width * 4))
+            throw std::runtime_error(SDL_GetError());
+          uploaded_lamps[i] = on;
+        }
+        if (!SDL_RenderTexture(renderer, lamp_textures[i], nullptr, &dest))
           throw std::runtime_error(SDL_GetError());
       }
       for (unsigned i = 0; i < contact_frames.size(); ++i) {
@@ -1384,26 +1403,36 @@ int main(int argc, char **argv) {
         if (frame < 0)
           continue;
         const auto &f = contact_frames[i];
-        auto *t = flipper_textures.at(flipper_frames.size() + i);
+        const auto slot = flipper_frames.size() + i;
+        auto *t = flipper_textures.at(slot);
         const SDL_FRect dest{float(f.x), float(f.y) - scroll, float(f.width),
                              float(f.height)};
-        if (!SDL_UpdateTexture(t, nullptr, f.rgba.at(frame).data(),
-                               f.width * 4) ||
-            !SDL_RenderTexture(renderer, t, nullptr, &dest))
+        if (uploaded_flippers[slot] != frame) {
+          if (!SDL_UpdateTexture(t, nullptr, f.rgba.at(frame).data(),
+                                 f.width * 4))
+            throw std::runtime_error(SDL_GetError());
+          uploaded_flippers[slot] = frame;
+        }
+        if (!SDL_RenderTexture(renderer, t, nullptr, &dest))
           throw std::runtime_error(SDL_GetError());
       }
       for (unsigned i = 0; i < flipper_frames.size(); ++i) {
         const auto &f = flipper_frames[i];
-        const auto &pixels = f.rgba[f.frame(simulation->flipper_pose(i))];
+        const int pose_frame = int(f.frame(simulation->flipper_pose(i)));
         SDL_FRect dest{float(f.x), float(f.y) - scroll, float(f.width),
                        float(f.height)};
-        if (!SDL_UpdateTexture(flipper_textures[i], nullptr, pixels.data(),
-                               f.width * 4) ||
-            !SDL_RenderTexture(renderer, flipper_textures[i], nullptr, &dest))
+        if (uploaded_flippers[i] != pose_frame) {
+          if (!SDL_UpdateTexture(flipper_textures[i], nullptr,
+                                 f.rgba[pose_frame].data(), f.width * 4))
+            throw std::runtime_error(SDL_GetError());
+          uploaded_flippers[i] = pose_frame;
+        }
+        if (!SDL_RenderTexture(renderer, flipper_textures[i], nullptr, &dest))
           throw std::runtime_error(SDL_GetError());
       }
-      if (collision && collision_texture)
-        SDL_RenderTexture(renderer, collision_texture, &source, nullptr);
+      if (collision && collision_texture &&
+          !SDL_RenderTexture(renderer, collision_texture, &source, nullptr))
+        throw std::runtime_error(SDL_GetError());
       const auto draw_ball = [&](int x_now, int y_now, int x_previous,
                                  int y_previous, unsigned milliseconds,
                                  unsigned object_index = 0) {
@@ -1414,7 +1443,8 @@ int main(int argc, char **argv) {
           if (position[0] < 0 || position[0] >= 304 || position[1] < 0 ||
               position[1] >= 600)
             return;
-          auto rgba = ball_frames[std::clamp(position[1] / 8, 0, 74)];
+          auto &rgba = ball_rgba;
+          rgba = ball_frames[std::clamp(position[1] / 8, 0, 74)];
           if (simulation) {
             auto mask = simulation->ball_occlusion(ball_outline, position[0],
                                                    position[1], object_index);
@@ -1456,14 +1486,26 @@ int main(int argc, char **argv) {
         const SDL_FRect panel{12, 24, 296, 72};
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderFillRect(renderer, &panel);
-        for (unsigned y = 0; y < 20; ++y)
-          for (unsigned x = 0; x < 96; ++x) {
-            const auto level = pixels[y * 96 + x];
-            const auto &rgb=dmd_palette.at(level);
-            SDL_SetRenderDrawColor(renderer,rgb[0],rgb[1],rgb[2],255);
-            const SDL_FRect pixel{16.f + x * 3, 28.f + y * 3, 3, 3};
-            SDL_RenderFillRect(renderer, &pixel);
-          }
+        // One 96x20 upload and a scaled draw instead of 1920 rect draws.
+        if (!dmd_panel_texture) {
+          dmd_panel_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32,
+                                                SDL_TEXTUREACCESS_STREAMING, 96, 20);
+          if (!dmd_panel_texture ||
+              !SDL_SetTextureScaleMode(dmd_panel_texture, SDL_SCALEMODE_NEAREST))
+            throw std::runtime_error(SDL_GetError());
+        }
+        std::array<std::uint8_t, 96 * 20 * 4> dmd_rgba{};
+        for (unsigned p = 0; p < 96 * 20; ++p) {
+          const auto &rgb = dmd_palette.at(pixels[p]);
+          dmd_rgba[p * 4] = rgb[0];
+          dmd_rgba[p * 4 + 1] = rgb[1];
+          dmd_rgba[p * 4 + 2] = rgb[2];
+          dmd_rgba[p * 4 + 3] = 255;
+        }
+        const SDL_FRect dmd_dest{16, 28, 96 * 3, 20 * 3};
+        if (!SDL_UpdateTexture(dmd_panel_texture, nullptr, dmd_rgba.data(), 96 * 4) ||
+            !SDL_RenderTexture(renderer, dmd_panel_texture, nullptr, &dmd_dest))
+          throw std::runtime_error(SDL_GetError());
         SDL_SetRenderDrawColor(renderer, 255, 210, 100, 255);
         if (simulation->minigame_active())
           SDL_RenderDebugText(renderer, 16, 90,
@@ -1476,17 +1518,21 @@ int main(int argc, char **argv) {
         const SDL_FRect score_bar{0, 0, 320, 22};
         SDL_RenderFillRect(renderer, &score_bar);
         SDL_SetRenderDrawColor(renderer, 255, 210, 100, 255);
-        slam::WindowsDmdPixels digits{};
-        slam::draw_mean_score_u64(*score_font, digits, simulation->score(), 24,
-                                  1, 2);
-        std::array<std::uint8_t, 96 * 20 * 4> rgba{};
-        for (unsigned i = 0; i < digits.size(); ++i) {
-          rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = digits[i] * 85;
-          rgba[i * 4 + 3] = 255;
+        const std::uint64_t score_now = simulation->score();
+        if (uploaded_score != score_now) {
+          slam::WindowsDmdPixels digits{};
+          slam::draw_mean_score_u64(*score_font, digits, score_now, 24, 1, 2);
+          std::array<std::uint8_t, 96 * 20 * 4> rgba{};
+          for (unsigned i = 0; i < digits.size(); ++i) {
+            rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = digits[i] * 85;
+            rgba[i * 4 + 3] = 255;
+          }
+          if (!SDL_UpdateTexture(score_texture, nullptr, rgba.data(), 96 * 4))
+            throw std::runtime_error(SDL_GetError());
+          uploaded_score = score_now;
         }
         const SDL_FRect score_dest{96, 1, 96, 20};
-        if (!SDL_UpdateTexture(score_texture, nullptr, rgba.data(), 96 * 4) ||
-            !SDL_RenderTexture(renderer, score_texture, nullptr, &score_dest))
+        if (!SDL_RenderTexture(renderer, score_texture, nullptr, &score_dest))
           throw std::runtime_error(SDL_GetError());
         auto label = simulation->game_over()
                          ? std::string("GAME OVER")
@@ -1604,12 +1650,15 @@ int main(int argc, char **argv) {
         frame["controller"]={{"left",gamepad.held(options.settings.keys[0])},{"right",gamepad.held(options.settings.keys[1])},{"pull",gamepad.pull()}};
         frame["flipper_poses"]={simulation->flipper_pose(0),simulation->flipper_pose(1),simulation->flipper_pose(2)};
       }
-      frame_ms.push_back((SDL_GetTicksNS()-frame_started)/1e6);
+      // Only kept for the presentation report; normal play must not grow memory per frame.
+      if(!presentation_report.empty())frame_ms.push_back((SDL_GetTicksNS()-frame_started)/1e6);
       ++rendered;
       if (frames && rendered >= frames)
         running = false;
       SDL_Delay(1);
     }
+    SDL_DestroyTexture(dmd_panel_texture);
+    dmd_panel_texture = nullptr;
     if(!session_output.empty()){
       int ow,oh;SDL_GetRenderOutputSize(renderer,&ow,&oh);std::ofstream report(session_output);
       report<<nlohmann::json{{"table","mean"},{"tick_count",session_tick},{"active_steps",session_active_steps},{"game_over_wait_ticks",session_game_over_waits},{"states",session_states},{"inputs",session_input_journal},{"audio_events",session_audio},{"ui_frames",session_frames},{"failure",session_failure},{"audio_driver",SDL_GetCurrentAudioDriver()?SDL_GetCurrentAudioDriver():"none"},{"fullscreen",bool(SDL_GetWindowFlags(window)&SDL_WINDOW_FULLSCREEN)},{"real_wall_ms",(SDL_GetTicksNS()-presentation_started)/1e6},{"clamped_frames",session_clamped},{"renderer",SDL_GetRendererName(renderer)},{"video_driver",SDL_GetCurrentVideoDriver()},{"output_width",ow},{"output_height",oh}}.dump()<<'\n';
@@ -1620,6 +1669,7 @@ int main(int argc, char **argv) {
       auto sorted=frame_ms;
       if(sorted.size()>60)sorted.erase(sorted.begin(),sorted.begin()+30);
       std::sort(sorted.begin(),sorted.end());
+      if(sorted.empty())sorted.push_back(0);
       int output_w=0,output_h=0;SDL_GetRenderOutputSize(renderer,&output_w,&output_h);
       std::ofstream report(presentation_report);
       report<<nlohmann::json({{"renderer",SDL_GetRendererName(renderer)},{"gpu_effects",presentation.available()},

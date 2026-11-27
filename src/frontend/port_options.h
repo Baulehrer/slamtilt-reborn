@@ -38,6 +38,7 @@ struct PortSettings {
   bool fullscreen = true, smooth = false;
 #endif
   bool modern_menu = true, reduced_motion = false;
+  int language = 0; // 0 English, 1 Deutsch
   float zoom = 1.f, dmd_size = 1.f, volume = 1.f;
   int dmd_position = 0, aspect = 0, color = 0;
   int window_width = 1280, window_height = 800, fullscreen_mode = 0;
@@ -110,7 +111,8 @@ public:
     MenuStyle = 40,
     ReducedMotion = 41,
     PadLeftFlipper = 42, PadRightFlipper, PadPlunger, PadNudgeLeft,
-    PadNudgeRight, PadNudgeUp, PadSpecialLeft, PadSpecialRight
+    PadNudgeRight, PadNudgeUp, PadSpecialLeft, PadSpecialRight,
+    Language = 50
   };
   void select_option(Option option) {
     selected_ = option;
@@ -148,6 +150,7 @@ public:
       s.fullscreen = j.at("fullscreen").get<bool>();
       s.modern_menu = j.value("modern_menu", true);
       s.reduced_motion = j.value("reduced_motion", false);
+      s.language = std::clamp(j.value("language", 0), 0, 1);
       s.gamepad_buttons=j.value("gamepad_buttons",slam::GamepadInput::defaults);
       s.smooth = j.at("smooth").get<bool>();
       s.zoom = j.at("zoom").get<float>();
@@ -590,7 +593,7 @@ private:
     case 3:
       return {7, 15, 16};
     case 5:
-      return {40, 41};
+      return {40, 41, 50};
     default:
       std::vector<int> rows=space_specials?std::vector<int>{17,18,19,20,21,22,37,38}:
           full_controls?std::vector<int>{17,18,19,20,21,22,37}:
@@ -757,6 +760,9 @@ private:
     case 41:
       return std::string("Reduced motion: ") +
              (settings.reduced_motion ? "On" : "Off");
+    case 50:
+      return std::string("Language: ") +
+             (settings.language == 1 ? "Deutsch" : "English");
     case 38:
       return "Right special: " +
              key_name(static_cast<std::size_t>(PortAction::SpecialRight));
@@ -1008,6 +1014,9 @@ private:
     case 41:
       settings.reduced_motion = !settings.reduced_motion;
       break;
+    case 50:
+      settings.language = settings.language == 1 ? 0 : 1;
+      break;
     case 26:
       slam::visual_preset(settings.visual,
                           settings.visual.preset == 6
@@ -1030,6 +1039,7 @@ private:
                             {"smooth", settings.smooth},
                             {"modern_menu", settings.modern_menu},
                             {"reduced_motion", settings.reduced_motion},
+                            {"language", settings.language},
                             {"zoom", settings.zoom},
                             {"dmd_size", settings.dmd_size},
                             {"volume", settings.volume},

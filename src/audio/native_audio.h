@@ -12,6 +12,10 @@ public:
   void set_mean_samples(const std::vector<std::uint8_t> &dat);
   void set_samples(const std::vector<std::uint8_t>& dat,
                    std::vector<SampleProfile> profiles);
+  // Original engine service +0x94 (Retail 4061b4): tracker channel period.
+  void set_channel_period(int channel, int period) {
+    if (mean_) mean_->set_period(channel, period);
+  }
   void request(int service, int bank, int order, unsigned descriptor = 0,
                unsigned period = 0, unsigned volume = 64);
   ~NativeAudio();

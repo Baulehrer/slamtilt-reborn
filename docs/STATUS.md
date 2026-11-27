@@ -1616,3 +1616,10 @@ Browser HTML: Vivaldi 4x4 canvas collapse fixed by explicit stage-filling CSS. C
 - Acceptance tests (DAT-only, Retail import, Amiga) compare Mean like Space/Demon against an Original reference play (`build/reborn-playtest/mean/primary-oracle.json`, 4000 steps; generated with `tools/reborn_retail_oracle.py --table mean`). `mean_package_acceptance` (old Mean single package) was removed.
 - Full suite: 247 of 252 pass. The five failures existed before: three old RC package archives and two tracker experiments.
 - Earlier entries in this file about the native Mean rebuild are historical.
+
+## 2026-11-28 Engine service +0x94 (tracker channel period, Mean race engine pitch)
+- Retail `4061b4` writes `[0x46758c + channel*0xac]`, the period field of a tracker channel. Mean's race minigame (`424b9e`, `425379`, `42550e`) uses it on channel 3 with `0x2940000/(speed+0x20000)`, reset to 330.
+- FIXED: `4061b4` was not lifted. As an indirect engine-object call (+0x94) it would have aborted the minigame with "Unsupported Pirate call"; it is now a lift root. All 23 engine services used by the Mean code are now lifted.
+- libxmp patch: new `xmp_slam_set_period(ctx, chn, period)` sets `xc_data[chn].period` (Amiga period) until the next note or effect, like the original. `slamslice` forwards the observed call via `NativeAudio::set_channel_period` to the audible foreground track and records it in `period_events` in the audio trace.
+- VERIFIED: `mean_engine_pitch` (lifted service writes the field and is observed; the override changes the PCM; invalid channels are rejected). Full original parity of the Mean game (12000 steps) is unchanged; all other audio/tracker tests are unchanged.
+- OPEN: no original/port comparison inside the actual race minigame. No Retail state with an active minigame exists yet.

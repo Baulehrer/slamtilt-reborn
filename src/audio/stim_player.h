@@ -17,6 +17,8 @@ public:
   StimPlayer &operator=(const StimPlayer &) = delete;
   void render(std::int16_t *, std::size_t frames);
   void restart();
+  // Original engine service +0x94: set a tracker channel's current Amiga period.
+  bool set_period(int channel, int period);
   void select_order(int);
   // Copies compatible Retail tracker/voice history into this fresh player.
   // Returns false without changing the player when the libraries or banks differ.

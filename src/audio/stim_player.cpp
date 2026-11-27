@@ -51,6 +51,9 @@ void StimPlayer::render(std::int16_t *output, std::size_t frames) {
   if (xmp_play_buffer(context_, output, int(frames * 4), 0) != 0)
     throw std::runtime_error("libxmp PCM rendering failed");
 }
+bool StimPlayer::set_period(int channel, int period) {
+  return context_ && xmp_slam_set_period(context_, channel, period) == 0;
+}
 void StimPlayer::restart() {
   // Restart the mixer too: xmp_restart_module retains partially buffered PCM.
   xmp_end_player(context_);

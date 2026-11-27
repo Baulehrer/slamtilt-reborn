@@ -9,6 +9,7 @@ void pirate_405de8(PirateStepLift &m);
 void pirate_405eec(PirateStepLift &m);
 void pirate_405fac(PirateStepLift &m);
 void pirate_4060a8(PirateStepLift &m);
+void pirate_4061b4(PirateStepLift &m);
 void pirate_4061c4(PirateStepLift &m);
 void pirate_4061f8(PirateStepLift &m);
 void pirate_40621c(PirateStepLift &m);
@@ -2248,6 +2249,12 @@ L406107: if(m.instruction_observer)m.instruction_observer(m,0x406107); m.r[7]=(m
 L406108: if(m.instruction_observer)m.instruction_observer(m,0x406108); m.r[6]=(m.r[6]&0x0u)|((m.pop()&0xffffffffu)<<0);
 L406109: if(m.instruction_observer)m.instruction_observer(m,0x406109); m.r[1]=(m.r[1]&0x0u)|((m.pop()&0xffffffffu)<<0);
 L40610a: if(m.instruction_observer)m.instruction_observer(m,0x40610a); (void)m.pop();return;
+}
+void pirate_4061b4(PirateStepLift &m) {
+goto L4061b4;
+L4061b4: if(m.instruction_observer)m.instruction_observer(m,0x4061b4); m.r[0]=(m.r[0]&0x0u)|((((m.r[0]>>0)&0xffffffffu)*172u&0xffffffffu)<<0);
+L4061ba: if(m.instruction_observer)m.instruction_observer(m,0x4061ba); m.wr((4617612u+((m.r[0]>>0)&0xffffffffu)),((m.r[2]>>0)&0xffffffffu),4);
+L4061c0: if(m.instruction_observer)m.instruction_observer(m,0x4061c0); (void)m.pop();return;
 }
 void pirate_4061c4(PirateStepLift &m) {
 goto L4061c4;
@@ -70685,6 +70692,7 @@ case 4218344u:pirate_405de8(*this);return;
 case 4218604u:pirate_405eec(*this);return;
 case 4218796u:pirate_405fac(*this);return;
 case 4219048u:pirate_4060a8(*this);return;
+case 4219316u:pirate_4061b4(*this);return;
 case 4219332u:pirate_4061c4(*this);return;
 case 4219384u:pirate_4061f8(*this);return;
 case 4219420u:pirate_40621c(*this);return;

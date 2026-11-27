@@ -1,13 +1,15 @@
 --- a/include/xmp.h
 +++ b/include/xmp.h
-@@ -386,0 +387,2 @@
+@@ -386,0 +387,3 @@
 +LIBXMP_EXPORT int         xmp_slam_transfer(xmp_context, xmp_context);
 +LIBXMP_EXPORT int         xmp_slam_resume(xmp_context, xmp_context);
++LIBXMP_EXPORT int         xmp_slam_set_period(xmp_context, int, int);
 --- a/libxmp.map
 +++ b/libxmp.map
-@@ -18,0 +19,2 @@
+@@ -18,0 +19,3 @@
 +    xmp_slam_transfer;
 +    xmp_slam_resume;
++    xmp_slam_set_period;
 --- a/src/common.h
 +++ b/src/common.h
 @@ -597,0 +598 @@
@@ -24,7 +26,7 @@
 +		if (strcmp(mod->type, "Slamtilt") == 0 && p->master_vol == 66 &&
 +		    ctx->s.interp == XMP_INTERP_NEAREST && !(ctx->s.format & XMP_FORMAT_MONO))
 +			f->force_reposition = 1;
-@@ -743,0 +748,143 @@
+@@ -743,0 +748,155 @@
 +
 +/* Transfer live Retail STIM voices only between compatible, freshly loaded
 + * sample banks. Validate everything before mutating the destination. */
@@ -166,6 +168,18 @@
 +		else if (v->chn < 0) w->sptr = NULL;
 +	}
 +	if (xmp_set_position(to, y->slam_snapshot_order) < -1) return -1;
++	return 0;
++}
++
++/* Slam Tilt engine service +0x94 (Retail 4061b4): write a tracker channel's
++ * current Amiga period directly, as the original sets channel+0x0c. The
++ * value stays until the next note or period effect, like in the original. */
++int xmp_slam_set_period(xmp_context opaque, int chn, int period)
++{
++	struct context_data *ctx = (struct context_data *)opaque;
++	if (!ctx || ctx->state < XMP_STATE_PLAYING) return -1;
++	if (chn < 0 || chn >= ctx->m.mod.chn || period <= 0) return -1;
++	ctx->p.xc_data[chn].period = period;
 +	return 0;
 +}
 --- a/src/effects.c

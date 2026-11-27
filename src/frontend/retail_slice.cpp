@@ -155,7 +155,7 @@ int main(int argc,char** argv){
   for(const auto&s:sprites)flipper_textures.push_back(texture(s.width,s.height));
   constexpr std::array<unsigned,3> pose_addresses={0x46c786,0x46c76c,0x46c752};
   unsigned tick=0;bool running=true;json states=json::array(),globals=json::array(),poses_trace=json::array(),lifecycle=json::array(),scores=json::array(),lamp_states=json::array(),raw_states=json::array(),ball_pools=json::array(),aux_states=json::array(),weapon_states=json::array(),clock_states=json::array(),mode_aux_states=json::array(),video_states=json::array(),variant_states=json::array(),ui_frames=json::array();bool paused=false;
-  bool audio_enabled=false,audio_focus=true,audio_device_paused=false;unsigned audio_requests=0;int audio_queued=0;json audio_events=json::array();
+  bool audio_enabled=false,audio_focus=true,audio_device_paused=false;unsigned audio_requests=0;int audio_queued=0;json audio_events=json::array(),period_events=json::array();
   std::vector<std::pair<unsigned,std::array<int,2>>> visible_balls;visible_balls.reserve(8); // reused every frame
 #ifdef SLAM_AUDIO_XMP
   std::unique_ptr<slam::NativeAudio> audio;
@@ -185,6 +185,12 @@ int main(int argc,char** argv){
   if(audio_enabled||!audio_trace.empty()){
    send_audio(0,0x90,int(m.rd(0x454a68,4)),int(m.rd(0x454a64,4)),0);
    m.call_observer=[&](slam::PirateStepLift& state,unsigned address){
+    if(address==0x4061b4){ // Original service +0x94: tracker channel period (Mean race engine pitch).
+     if(!audio_trace.empty())period_events.push_back(json::array({tick+1,int(state.r[0]),int(state.r[2])}));
+#ifdef SLAM_AUDIO_XMP
+     if(audio)audio->set_channel_period(int(state.r[0]),int(state.r[2]));
+#endif
+     return;}
     int service=0;switch(address){case 0x406600:service=0x5c;break;case 0x406268:service=0x80;break;case 0x406240:service=0x84;break;case 0x40621c:service=0x88;break;case 0x4061f8:service=0x8c;break;case 0x4061c4:service=0x90;break;default:return;}
     if(service==0x5c)send_audio(tick+1,service,int(std::int32_t(state.r[2])),int(std::int32_t(state.r[3])),state.r[0]);
     else if(service==0x80||service==0x8c)send_audio(tick+1,service,0,0,0);
@@ -352,7 +358,7 @@ int main(int argc,char** argv){
    if(!out)throw std::runtime_error("Cannot write performance report");
   }
   if(!trace.empty()){std::ofstream f(trace);f<<json{{"lamp_texture_uploads",lamp_texture_uploads},{"tick_count",tick},{"replay_only",replay_only},{"physical_inputs",physical_inputs},{"video_driver",SDL_GetCurrentVideoDriver()},{"renderer",SDL_GetRendererName(renderer.get())},{"fullscreen",bool(SDL_GetWindowFlags(window.get())&SDL_WINDOW_FULLSCREEN)},{"real_wall_ms",double(SDL_GetTicksNS()-started)/1000000.0},{"clamped_frames",clamped},{"states",states},{"globals",globals},{"poses",poses_trace},{"lifecycle",lifecycle},{"highscore_sha256",scores},{"lamp_sha256",lamp_states},{"raw_state_sha256",raw_states},{"ball_pool_sha256",ball_pools},{"aux_state_sha256",aux_states},{"weapon_state",weapon_states},{"clock_state",clock_states},{"mode_aux_sha256",mode_aux_states},{"video_state",video_states},{"variant_state",variant_states},{"presentation",presenting},{"ui_frames",ui_frames},{"highscore_loaded",scores_loaded},{"highscore_file",highscore_path.string()}}.dump()<<'\n';if(!f)throw std::runtime_error("Cannot write trace");}
-  if(!audio_trace.empty()){std::ofstream f(audio_trace);f<<json{{"events",audio_events},{"enabled",audio_enabled},{"queued_bytes",audio_queued},{"requests",audio_requests},{"driver",audio_enabled?SDL_GetCurrentAudioDriver():"none"}}.dump()<<'\n';if(!f)throw std::runtime_error("Cannot write audio trace");}
+  if(!audio_trace.empty()){std::ofstream f(audio_trace);f<<json{{"events",audio_events},{"period_events",period_events},{"enabled",audio_enabled},{"queued_bytes",audio_queued},{"requests",audio_requests},{"driver",audio_enabled?SDL_GetCurrentAudioDriver():"none"}}.dump()<<'\n';if(!f)throw std::runtime_error("Cannot write audio trace");}
   // Independent native reset/replay of the same frozen keyboard schedule.
   if(!trace.empty()&&!replay.empty()){
    m=slam::PirateStepLift{};m.image=initial_image;m.runtime=initial_runtime;m.dat=initial_dat;

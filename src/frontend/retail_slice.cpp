@@ -293,7 +293,7 @@ int main(int argc,char** argv){
     if(paused&&!options.open){if(!pause_skin)pause_skin=std::make_unique<slam::UiSkin>();pause_skin->text(renderer.get(),"Paused · P to resume",20,20,20,{255,220,160,255},true);}
     if(!trace.empty())ui_frames.push_back({{"elapsed_ms",double(SDL_GetTicksNS()-started)/1e6},{"frame",frame},{"tick",tick},{"menu",options.open},{"focused",audio_focus},{"paused",paused},{"audio_device_paused",audio_device_paused},{"zoom",settings.zoom},{"aspect",settings.aspect},{"dmd_position",settings.dmd_position},{"viewport",{layout.viewport.x,layout.viewport.y,layout.viewport.w,layout.viewport.h}},{"table",{layout.table.x,layout.table.y,layout.table.w,layout.table.h}},{"dmd",{layout.dmd.x,layout.dmd.y,layout.dmd.w,layout.dmd.h}}});
    }
-   if(!trace.empty() && gamepad.connected()) {
+   if(!trace.empty() && !ui_frames.empty() && gamepad.connected()) {
     auto& row=ui_frames.back();row["controller"]={{"left",gamepad.held(options.settings.keys[0])},{"right",gamepad.held(options.settings.keys[1])},{"pull",gamepad.pull()}};
     row["flipper_poses"]=pose_sample();
    }

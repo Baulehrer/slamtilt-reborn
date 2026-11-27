@@ -47,7 +47,7 @@ def fields(state):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--table',choices=['pirate','space','demon'],default='pirate')
+    parser.add_argument('--table',choices=['pirate','space','demon','mean'],default='pirate')
     parser.add_argument('--steps', type=int, default=1000)
     parser.add_argument('--display-lut',action='store_true',default=True,help='Execute original nibble expansion initialization at40bbac (enabled)')
     parser.add_argument('--flippers',action='store_true',help='Original left edges400/440 and right edges600/640')
@@ -142,7 +142,7 @@ def main():
         run(0x40bbac)  # Original 16-entry foreground/DMD nibble expansion.
     run(initializer, 0x46c67c, 0x46b748)  # Complete original Pirate initializer.
     put(0x46c644, descriptor)
-    put(0x46c718,dict(demon=4,pirate=2,space=3)[args.table]) # Original menu40e7dc/loader405ce0, 1-based table IDs.
+    put(0x46c718,dict(mean=1,demon=4,pirate=2,space=3)[args.table]) # Original menu40e7dc/loader405ce0, 1-based table IDs.
     run(0x404f09,until=0x404f62) # Original table-data/lamp/palette bindings.
     run(0x404ebf,1,until=0x404ee6) # Original selected-table highscore pointer.
     run(0x405057, until=0x405153)  # Original flipper parameters.

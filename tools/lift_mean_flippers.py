@@ -74,6 +74,9 @@ def generate(exe, expected_sha='31192e0b316bf6fe0a4a41336a5ef6ae53ac659c04edf001
    elif mn=='bswap':
     v=read(ops[0]);line='{auto v='+v+';'+write(ops[0],'((v&255)<<24)|((v&65280)<<8)|((v>>8)&65280)|(v>>24)')+'}'
    elif mn=='cdq':line='m.r[2]=(m.r[0]&0x80000000u)?0xffffffffu:0;'
+   elif mn=='cwde':line='m.r[0]=std::uint32_t(std::int32_t(std::int16_t(m.r[0]&0xffffu)));'
+   elif mn=='cbw':line='m.r[0]=(m.r[0]&0xffff0000u)|(std::uint16_t(std::int16_t(std::int8_t(m.r[0]&0xffu))));'
+   elif mn=='cwd':line='m.r[2]=(m.r[2]&0xffff0000u)|((m.r[0]&0x8000u)?0xffffu:0);'
    elif mn in ['div','idiv']:
     line='{ std::uint64_t bits=(std::uint64_t(m.r[2])<<32)|m.r[0]; '
     if mn=='idiv':line+='std::int64_t a; std::memcpy(&a,&bits,8); auto b=FlipperLift::sign('+read(ops[0])+',4); if(!b)throw std::runtime_error("Lift divide zero");m.r[0]=std::uint32_t(a/b);m.r[2]=std::uint32_t(a%b);}'

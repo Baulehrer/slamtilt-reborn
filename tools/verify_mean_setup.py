@@ -44,15 +44,18 @@ def main():
         assert imported.returncode == 0, imported.stderr
         data = Path(imported.stdout.strip())
         assert data.is_relative_to(state) and data.is_dir()
-        assert all(hashlib.sha256((data / name).read_bytes()).hexdigest() == digest for name, digest in hashes.items())
+        # Since RC3 the importer prefers the DAT-only path and produces the
+        # canonical Retail data ABI even when a Demo EXE is supplied.
+        retail = dict(line.split(None, 1)[::-1] for line in (R / 'packaging/mean-retail-data.sha256').read_text().splitlines())
+        assert any(all(hashlib.sha256((data / name).read_bytes()).hexdigest() == digest for name, digest in profile.items()) for profile in (hashes, retail))
         assert run('--saved').stdout.strip() == str(data)
-        # Correct folder structure with an unsupported EXE must fail during
-        # import, rather than replacing the prior working data selection.
-        original_exe = (raw / 'SLAMTILT.EXE').read_bytes()
-        (raw / 'SLAMTILT.EXE').write_bytes(bytes([original_exe[0] ^ 1]) + original_exe[1:])
+        # The EXE is no longer needed (DAT-only import). A corrupt table DAT
+        # must fail during import, rather than replacing the prior selection.
+        original_dat = (raw / 'DAT' / 'MEAN.DAT').read_bytes()
+        (raw / 'DAT' / 'MEAN.DAT').write_bytes(bytes([original_dat[0] ^ 1]) + original_dat[1:])
         assert run('--select', raw).returncode == 2
         assert run('--saved').stdout.strip() == str(data)
-        (raw / 'SLAMTILT.EXE').write_bytes(original_exe)
+        (raw / 'DAT' / 'MEAN.DAT').write_bytes(original_dat)
         # A rejected new selection must keep the prior valid preference.
         assert run('--select', root).returncode == 2
         assert run('--saved').stdout.strip() == str(data)

@@ -286,8 +286,13 @@ int run_pirate_play(int argc,char**argv) {
         if(event.key.scancode==options.settings.key(PortAction::RightFlipper))right=down;
         if(down&&event.key.scancode==SDL_SCANCODE_P)paused=!paused;
         if(down&&event.key.scancode==SDL_SCANCODE_M)audio_muted=!audio_muted;
-        if(down&&(event.key.scancode==SDL_SCANCODE_R||event.key.scancode==SDL_SCANCODE_F1)){
-          const bool reset=!session.new_game()&&event.key.scancode==SDL_SCANCODE_R;
+        const bool function_key=event.key.scancode>=SDL_SCANCODE_F1&&event.key.scancode<=SDL_SCANCODE_F8;
+        if(down&&(event.key.scancode==SDL_SCANCODE_R||function_key)){
+          // F1..F8 are original keys (1..8 players); R is the port's restart key.
+          const bool started=function_key
+              ? session.new_game(unsigned(event.key.scancode-SDL_SCANCODE_F1)+1)
+              : session.phase()==0&&session.new_game(1);
+          const bool reset=!started&&event.key.scancode==SDL_SCANCODE_R;
           if(reset){camera=PirateCamera{};camera_balls.clear();const auto records=session.highscores();session.reset();session.set_highscores(records);replay.reset();shots.reset();}
           failure.clear();left=right=false;
 #ifdef SLAM_AUDIO_XMP

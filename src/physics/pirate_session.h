@@ -18,7 +18,9 @@ public:
   PirateSession(PirateSession&&)=delete;
   PirateSession& operator=(PirateSession&&)=delete;
   void reset();
-  bool new_game();
+  // F1..F8: start with 1..8 players (phase 0) or let players join (phase 1).
+  // Returns true only when a new game was started.
+  bool new_game(unsigned players = 1);
   void launch();
   // Original configurable left-special key (default left Ctrl).
   bool special_left();

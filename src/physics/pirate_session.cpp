@@ -69,9 +69,16 @@ void PirateSession::enable_audio_events(bool enable) {
 std::vector<AudioRequest> PirateSession::take_audio_requests() {
   auto result=std::move(audio_requests_);audio_requests_.clear();return result;
 }
-bool PirateSession::new_game() {
-  if(phase()!=0)return false; // Original F1 guard404d4f..404d7e.
-  machine_.invoke(0x408ae0,1);left_=right_=false;return true;
+bool PirateSession::new_game(unsigned players) {
+  // Original F1..F8 handling 404d4f..404db3: phase 0 starts a game with
+  // 1..8 players (408ae0); phase 1 lets players join during player 1's first
+  // ball (408a48 applies its own guards). Both first clear 46c720 via 40be98.
+  if(players<1||players>8)return false;
+  const unsigned p=phase();
+  if(p!=0&&p!=1)return false;
+  if(machine_.rd(0x46c720,4)!=0){machine_.wr(0x46c720,0,4);machine_.invoke(0x40be98);}
+  if(p==1){machine_.invoke(0x408a48,players);return false;}
+  machine_.invoke(0x408ae0,players);left_=right_=false;return true;
 }
 bool PirateSession::initials_active() const {
   return phase()==3&&word(machine_.image,0x6c61c)==6;

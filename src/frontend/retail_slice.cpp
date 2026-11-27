@@ -215,7 +215,10 @@ int main(int argc,char** argv){
      else if(e.key.scancode==(presenting?options.settings.key(PortAction::Plunger):SDL_SCANCODE_RETURN))live_key({{"action","enter"},{"down",down}});
      else if(e.key.scancode==(presenting?options.settings.key(PortAction::LeftFlipper):SDL_SCANCODE_LSHIFT))live_key({{"action","left"},{"down",down}});
      else if(e.key.key==SDLK_BACKSPACE&&down)live_key({{"action","key"},{"scan",0x0e},{"down",true}});
-     else if((e.key.key==SDLK_F1||e.key.key==SDLK_R)&&down&&m.rd(0x46c6ac,4)==0)live_key({{"action","new_game"},{"down",true}});
+     else if(e.key.key==SDLK_R&&down&&m.rd(0x46c6ac,4)==0)live_key({{"action","new_game"},{"down",true}});
+     // F1-F8 select 1-8 players. Original 0x40404c checks scan 0x3b..0x42 itself:
+     // state 0 starts a game via 0x408ae0, state 1 calls 0x408a48 (adds players).
+     else if(e.key.key>=SDLK_F1&&e.key.key<=SDLK_F8&&down)live_key({{"action","key"},{"scan",0x3b+unsigned(e.key.key-SDLK_F1)},{"down",true}});
      else if(presenting&&!paused&&down&&e.key.scancode==options.settings.key(PortAction::NudgeLeft))live_key({{"action","nudge_left"},{"down",true}});
      else if(presenting&&!paused&&down&&e.key.scancode==options.settings.key(PortAction::NudgeRight))live_key({{"action","nudge_right"},{"down",true}});
      else if(presenting&&!paused&&down&&e.key.scancode==options.settings.key(PortAction::NudgeUp))live_key({{"action","nudge_up"},{"down",true}});

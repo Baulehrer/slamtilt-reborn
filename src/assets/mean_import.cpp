@@ -185,8 +185,8 @@ void import_mean(const fs::path& exe_path,const fs::path& dat,const fs::path& ou
     throw std::runtime_error("Prepared profile mismatch: "+entry.first);
   // Original Retail Mean context for the lifted original code (slamslice),
   // built exactly like the other Retail tables. Native files stay as fallback.
-  if(retail&&asset_source!=AssetSource::AmigaAdf) {
-    const auto original=recipe_path.parent_path()/(dat_only?"mean-original-dat-startup.json":"mean-original-startup.json");
+  if(retail) {
+    const auto original=recipe_path.parent_path()/(asset_source==AssetSource::AmigaAdf?"mean-original-amiga-v2-startup.json":dat_only?"mean-original-dat-startup.json":"mean-original-startup.json");
     if(fs::is_regular_file(original)) {
       const auto r=json::parse(read(original));
       if(!dat_only&&sha256(exe)!=r.at("build_sha256"))throw std::runtime_error("Unsupported Retail executable");

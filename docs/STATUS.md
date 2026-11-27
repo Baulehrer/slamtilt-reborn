@@ -1607,4 +1607,5 @@ Browser HTML: Vivaldi 4x4 canvas collapse fixed by explicit stage-filling CSS. C
 - The menu starts Mean via `slamslice mean` whenever the context exists; older imports fall back to the native rebuild.
 - Audio: Retail Mean descriptors = Demo + 0x2c0b4 (all 25 checked in the Retail PE).
 - Highscores: the native `mean-highscores.json` is migrated once into the original 50-byte table (backup `*.native-backup`), and the fallback never overwrites the migrated file.
-- OPEN: Amiga Mean still uses the native rebuild (no Amiga recipe for the original context yet). The native rebuild and its tests have not been removed yet.
+- Amiga: `mean-original-amiga-v2-startup.json` (from `build_amiga_profiles.py`) gives Amiga imports the same original context. With ADF-converted data, all 12001 ball states match the Windows original over the full game.
+- OPEN: the native rebuild and its tests have not been removed yet.

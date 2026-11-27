@@ -11,13 +11,13 @@ def main():
  with tempfile.TemporaryDirectory(dir=ROOT/'build',prefix='amiga-profile-')as tmp:
   tmp=Path(tmp);subprocess.run([a.build/'slamadf-data',a.adfs,tmp/'assets'],check=True);subprocess.run([a.build/'slamnative-data',tmp/'native.bin'],check=True)
   engine=(tmp/'native.bin').read_bytes();files={p.name:p.read_bytes()for p in (tmp/'assets').iterdir()};hashes={n:sha(b)for n,b in files.items()}
-  for table in ['pirate','space','demon']:
-   recipe=json.loads((ROOT/f'analysis/import/{table}-dat-startup.json').read_text());image=bytearray(engine);n=table.upper()+'.DAT';dest,start,size=recipe['canvas'];image[dest:dest+size]=files[n][start:start+size];dest=recipe['main_offset'];image[dest:dest+len(files['MAIN.DAT'])]=files['MAIN.DAT'];words(image,recipe['image_words']);runtime=bytearray(0x10000)
+  for table in ['pirate','space','demon','mean']:
+   recipe=json.loads((ROOT/'analysis/import'/('mean-original-dat-startup.json' if table=='mean' else f'{table}-dat-startup.json')).read_text());image=bytearray(engine);n=table.upper()+'.DAT';dest,start,size=recipe['canvas'];image[dest:dest+size]=files[n][start:start+size];dest=recipe['main_offset'];image[dest:dest+len(files['MAIN.DAT'])]=files['MAIN.DAT'];words(image,recipe['image_words']);runtime=bytearray(0x10000)
    for i in range(600):struct.pack_into('<I',runtime,0xc000+i*4,320)
    words(runtime,recipe['runtime_words']);prefix=table+'-prepared/';out={n:files[n],'MAIN.DAT':files['MAIN.DAT'],prefix+'human-image.bin':image,prefix+'human-runtime.bin':runtime};recipe['input_sha256']={n:hashes[n],'MAIN.DAT':hashes['MAIN.DAT']}
    if 'summary'in recipe:
     summary=recipe['summary'];summary['dat_sha256']=hashes[n];summary['context_hashes'].update({'human-image.bin':sha(image),'human-runtime.bin':sha(runtime),'human-dat.bin':hashes[n]});out[prefix+'summary.json']=(json.dumps(summary,sort_keys=True,separators=(',',':'))+'\n').encode()
-   recipe['files_sha256']={n:sha(b)for n,b in out.items()};recipe['asset_source']='amiga';recipe['asset_revision']=2;recipe['gameplay_profile']='shared_native';(ROOT/f'analysis/import/{table}-amiga-v2-startup.json').write_text(json.dumps(recipe,indent=2)+'\n')
+   recipe['files_sha256']={n:sha(b)for n,b in out.items()};recipe['asset_source']='amiga';recipe['asset_revision']=2;recipe['gameplay_profile']='shared_native';(ROOT/'analysis/import'/('mean-original-amiga-v2-startup.json' if table=='mean' else f'{table}-amiga-v2-startup.json')).write_text(json.dumps(recipe,indent=2)+'\n')
    if table=='pirate':pirate_image=sha(image)
   r=json.loads((ROOT/'analysis/import/mean-retail-startup.json').read_text());image=bytearray(r['image_size'])
   for src,dst,n in r['data_copies']:image[dst:dst+n]=engine[src:src+n]

@@ -79,7 +79,7 @@ def main():
 
         # No user home, project tree, corpus, oracle, or pre-existing prepared data
         # is mounted into the sandbox. Only relocated program, DATs and fresh state.
-        base = ['bwrap', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib',
+        base = ['bwrap','--unsetenv','PWD','--unsetenv','OLDPWD', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib',
                 '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/etc', '/etc',
                 '--dir', '/home', '--dir', '/tmp', '--dir', '/run',
                 '--ro-bind', str(app), '/app', '--ro-bind', str(raw), '/raw',

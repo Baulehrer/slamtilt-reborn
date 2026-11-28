@@ -91,7 +91,11 @@ def main():
     nearest_model = [source[index] for index in nearest_indices]
     floor_corr = correlation(floor_model, native)
     nearest_corr = correlation(nearest_model, native)
-    assert 0.60 < floor_corr < 0.70 and nearest_corr > 0.99999
+    # Since the retail mixer mode the native probe uses the Original floor
+    # stepping and LUT gain: the first tick is sample-identical, and the old
+    # libxmp nearest/half-offset model no longer describes it.
+    assert list(native) == list(original), 'native first tick differs from Original PCM'
+    assert floor_corr > 0.99999 and nearest_corr < 0.70
     mismatched_indices = sum(x != y for x, y in zip(floor_indices, nearest_indices))
     assert mismatched_indices > 400
 
@@ -113,11 +117,11 @@ def main():
               'limits': ['One active Mean tracker voice, first tick only',
                          'Synthetic original mixer initialization and 882-frame window',
                          'Other notes, effects, loops, music changes and live timing untested',
-                         'Correlation does not prove native PCM sample equality']}
+                         'Sample equality shown for this window only']}
     destination = args.report or args.work / 'phase-report.json'
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(report, indent=2) + '\n')
-    print(f'PASS: {FRAMES} original floor/LUT frames; native nearest correlation {nearest_corr:.9f}')
+    print(f'PASS: {FRAMES} native frames identical to Original floor/LUT PCM')
 
 
 if __name__ == '__main__':

@@ -53,7 +53,7 @@ def main():
   for name in manifest['bundled_libraries']:assert str(app/'lib'/name) in resolved.stdout
   state=tmp/'state';state.mkdir();sandbox=[];namespace=False;namespace_error=None
   if shutil.which('bwrap'):
-   sandbox=['bwrap','--ro-bind','/usr','/usr','--ro-bind','/etc','/etc','--ro-bind',str(Path('/bin').resolve()),'/bin','--ro-bind',str(Path('/lib').resolve()),'/lib','--ro-bind',str(Path('/lib64').resolve()),'/lib64','--proc','/proc','--dev','/dev','--tmpfs','/tmp']
+   sandbox=['bwrap','--unsetenv','PWD','--unsetenv','OLDPWD','--ro-bind','/usr','/usr','--ro-bind','/etc','/etc','--ro-bind',str(Path('/bin').resolve()),'/bin','--ro-bind',str(Path('/lib').resolve()),'/lib','--ro-bind',str(Path('/lib64').resolve()),'/lib64','--proc','/proc','--dev','/dev','--tmpfs','/tmp']
    available=run([*sandbox,'/bin/true']);namespace=available.returncode==0;namespace_error=available.stderr or None
   env.update(PWD=str(unrelated),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',HOME=str(state),XDG_DATA_HOME=str(state))
   # Import from original files only, with no checkout/cache or tools on PATH.

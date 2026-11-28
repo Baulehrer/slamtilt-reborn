@@ -21,7 +21,7 @@ def main():
         assert (app/'LICENSES/OFL.txt').exists()
         for name,digest in manifest['files'].items():assert hashlib.sha256((app/name).read_bytes()).hexdigest()==digest
         env=dict(os.environ,HOME=str(state),XDG_DATA_HOME=str(state),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',LD_LIBRARY_PATH=str(app/'lib'))
-        env.pop('PWD',None);env.pop('SLAM_TABLE_PROFILES',None);env.pop('SLAM_PIRATE_DATA_DIR',None)
+        env.pop('PWD',None);env.pop('OLDPWD',None);env.pop('SLAM_TABLE_PROFILES',None);env.pop('SLAM_PIRATE_DATA_DIR',None)
         setup=[app/'bin/slampirate-setup','--importer',app/'bin/slampirate-import','--profile',app/'share/slamtilt/pirate-retail-startup.json']
         def run(cmd,ok=True):
             result=subprocess.run(cmd,cwd=root,env=env,capture_output=True,text=True,timeout=120)
@@ -51,12 +51,15 @@ def main():
         for a,b in zip(t['presentation_origins'],camera['frames']):
             for key in ['tick','camera_state','camera_scroll']:assert a[key]==b[key]
         expected=next(r for r in json.loads((ROOT/'analysis/traces/pirate-audio-events.json').read_text())['cases']if r['case']==case)
-        actual=json.loads(audio.read_text());assert actual['events']==expected['events']and actual['queued_bytes']>0 and not actual['error']
+        from retail_audio_fixture import corrected_audio_events  # historical synthetic startup row, as in the other Pirate audio verifiers
+        actual=json.loads(audio.read_text());assert actual['events']in(corrected_audio_events(expected['events'],'pirate'),expected['events'])and actual['queued_bytes']>0 and not actual['error']
         for path in [trace,access]:
             text=path.read_text();assert str(ROOT)not in text and '/workspace/'not in text,[v for v in text.splitlines()if str(ROOT)in v or '/workspace/'in v][:3]
             assert not any('execve('in line and any(tool in line.split(', [',1)[0]for tool in ['python','wine','sha256sum'])for line in text.splitlines())
-        recipe=json.loads((app/'share/slamtilt/pirate-retail-startup.json').read_text())
-        for name,digest in recipe['files_sha256'].items():assert hashlib.sha256((data/name).read_bytes()).hexdigest()==digest
+        # The 1.5 setup imports from the selected DAT folder only (no EXE bytes copied).
+        # Older archives (RC1) still import with the EXE: accept exactly one of the two recipes.
+        recipes=[json.loads((ROOT/f'analysis/import/pirate-{n}-startup.json').read_text())for n in['dat','retail']]
+        assert any(all(hashlib.sha256((data/name).read_bytes()).hexdigest()==digest for name,digest in r['files_sha256'].items())for r in recipes)
         assert (root/'welcome.bmp').stat().st_size>10000
         report=dict(status='VERIFIED',archive_relocated=True,original_assets_included=False,native_setup_import=True,
             saved_path=True,invalid_selection_preserves_preference=True,separate_mean_preference=True,

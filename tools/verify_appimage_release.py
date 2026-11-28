@@ -8,7 +8,7 @@ with tempfile.TemporaryDirectory(dir=ROOT/'build',prefix='appimage-check-')as tm
  w=Path(tmp);raw=w/'raw';raw.mkdir();state=w/'state';state.mkdir();(state/'tmp').mkdir()
  for name in ['MEAN','PIRATE','SPACE','DEMON','MAIN']:
   shutil.copyfile(ROOT/'build/corpus/win95/_dokumente/Slam_Tilt_Win_RIP_EN/Game Files/SLAMTILT/DAT'/(name+'.DAT'),raw/(name+'.DAT'))
- base=['bwrap','--ro-bind','/usr','/usr','--symlink','usr/bin','/bin','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--ro-bind','/etc','/etc','--ro-bind',str(a.appimage.resolve()),'/app/game.AppImage','--ro-bind',str(raw),'/raw','--bind',str(state),'/state','--dir','/home','--dir','/tmp','--proc','/proc','--dev','/dev','--unshare-net','--chdir','/state']
+ base=['bwrap','--unsetenv','PWD','--unsetenv','OLDPWD','--ro-bind','/usr','/usr','--symlink','usr/bin','/bin','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--ro-bind','/etc','/etc','--ro-bind',str(a.appimage.resolve()),'/app/game.AppImage','--ro-bind',str(raw),'/raw','--bind',str(state),'/state','--dir','/home','--dir','/tmp','--proc','/proc','--dev','/dev','--unshare-net','--chdir','/state']
  for k,v in {'HOME':'/state','XDG_DATA_HOME':'/state','TMPDIR':'/state/tmp','SDL_VIDEODRIVER':'dummy','SDL_AUDIODRIVER':'dummy','PATH':'/usr/bin:/bin'}.items():base+=['--setenv',k,v]
  command=['/app/game.AppImage','--appimage-extract-and-run','--config','/state/menu.json']
  for args in [['--import','/raw','--frames','2'],['--exercise-all','--child-frames','16','--trace','/state/cycle.json']]:

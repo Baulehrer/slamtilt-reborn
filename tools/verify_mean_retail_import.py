@@ -91,7 +91,7 @@ def main():
         if args.app:
             env.update(LD_LIBRARY_PATH=str(app / 'lib'),
                        SLAM_TABLE_PROFILES=str(app / 'share/slamtilt/table-profiles.json'))
-        sandbox = ['bwrap', '--ro-bind', '/', '/', '--bind', str(w), str(w),
+        sandbox = ['bwrap','--unsetenv','PWD','--unsetenv','OLDPWD', '--ro-bind', '/', '/', '--bind', str(w), str(w),
                    '--proc', '/proc', '--dev', '/dev', '--unshare-net']
         for path in HIDDEN:
             assert path.is_dir(), path

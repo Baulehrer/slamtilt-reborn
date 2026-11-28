@@ -18,7 +18,7 @@ def main():
   app=root/'app';shutil.move(root/'unpack'/name,app);manifest=read(app/'bundle.json');assert not manifest['original_assets_included']
   for n,h in manifest['files'].items():assert hashlib.sha256((app/n).read_bytes()).hexdigest()==h,n
   assert not any(p.suffix.lower()in['.exe','.dat','.bin']for p in app.rglob('*')if p.is_file())
-  base=['bwrap','--ro-bind','/','/','--tmpfs','/home','--tmpfs','/tmp','--bind',str(root),'/tmp/case','--ro-bind',str(app),'/tmp/case/app','--ro-bind',str(raw),nsraw,'--unshare-net','--proc','/proc','--dev','/dev','--chdir','/tmp/case','--setenv','HOME','/tmp/case/state','--setenv','XDG_DATA_HOME','/tmp/case/state','--setenv','SDL_VIDEODRIVER','dummy','--setenv','SDL_AUDIODRIVER','dummy','--setenv','LD_LIBRARY_PATH','/tmp/case/app/lib','--unsetenv','SLAM_TABLE_PROFILES','--unsetenv','SLAM_DEMON_DATA_DIR']
+  base=['bwrap','--unsetenv','PWD','--unsetenv','OLDPWD','--ro-bind','/','/','--tmpfs','/home','--tmpfs','/tmp','--bind',str(root),'/tmp/case','--ro-bind',str(app),'/tmp/case/app','--ro-bind',str(raw),nsraw,'--unshare-net','--proc','/proc','--dev','/dev','--chdir','/tmp/case','--setenv','HOME','/tmp/case/state','--setenv','XDG_DATA_HOME','/tmp/case/state','--setenv','SDL_VIDEODRIVER','dummy','--setenv','SDL_AUDIODRIVER','dummy','--setenv','LD_LIBRARY_PATH','/tmp/case/app/lib','--unsetenv','SLAM_TABLE_PROFILES','--unsetenv','SLAM_DEMON_DATA_DIR']
   def run(cmd,ok=True,empty=False,trace=None):
    prefix=base+(['--setenv','PATH','/no-import-tools']if empty else[])
    if trace:prefix+=['/usr/bin/strace','-f','-e','trace=file','-o','/tmp/case/'+trace]

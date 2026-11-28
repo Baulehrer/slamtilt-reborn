@@ -1,4 +1,4 @@
-# Originaldaten für Slamtilt - Reborn
+# Originaldaten für Slamtilt Reborn
 
 Ab RC3 reichen die unterstützten **Windows-DAT-Dateien für alle vier Tische**.
 Eine EXE wird weder beim Import noch zum Spielen benötigt. Mean Machines

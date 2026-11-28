@@ -1,4 +1,4 @@
-# Slamtilt - Reborn
+# Slamtilt Reborn
 
 Gemeinsamer Linux-Release-Kandidat für Mean Machines, The Pirate, Ace of Space
 und Night of the Demon. Start im Projekt: `tools/slamtilt-reborn`.

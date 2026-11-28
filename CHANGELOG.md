@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.5)
+## 1.5 — 2026-11-28
 
 - New name: **Slamtilt Reborn**.
 - **All four tables now run the original Retail game code.** Mean Machines no longer uses the native rebuild: PC (EXE or DAT-only) and Amiga imports give a context that matches the original over a complete game. Original multiplayer (F1-F8), all sounds and the original highscore table are now built in automatically. **Mean data imported before 1.5 must be re-imported (F2).** Existing Mean highscores are migrated automatically.

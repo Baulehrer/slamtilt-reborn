@@ -1,4 +1,4 @@
-# Originaldaten für Slamtilt - Reborn
+# Originaldaten für Slamtilt Reborn
 
 Ab RC2 reicht die unterstützte **Windows-Retail-Version für alle vier Tische**.
 Mean Machines unterstützt zusätzlich weiterhin die bisherige Windows-Demo.

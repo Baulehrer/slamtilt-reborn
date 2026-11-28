@@ -1,4 +1,4 @@
-# Slamtilt - Reborn
+# Slamtilt Reborn
 
 Neo-90s Premium main menu and options, optional Classic menu, four playable tables. Combined Debian12-built package: `build/compat/releases/slamtilt-reborn-linux-x86_64-rc3.tar.gz`; launch `./slamtilt-reborn`. All four tables import from supported Windows DAT files only: no EXE is needed, even on first import. See [required data](docs/dat-only-import.md), [release and controls](docs/reborn-release.md), [review](docs/reborn-review.md) and [playtest scope](docs/reborn-playtest.md).
 

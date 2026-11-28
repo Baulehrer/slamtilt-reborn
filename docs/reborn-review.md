@@ -1,4 +1,4 @@
-# Slamtilt - Reborn — Code-Review und Refactoring
+# Slamtilt Reborn — Code-Review und Refactoring
 
 Review-Grenze: gemeinsamer Launcher, Import, Kindprozesse, SDL-Lebensdauer,
 Optionsmenü, Eingabe-/Audioübergänge, Testadapter und gemeinsame Distribution.

@@ -19,7 +19,7 @@ notices = [
     ('libxmp', root / 'build/libxmp/docs/COPYING'),
     ('Inter', root / 'assets/fonts/OFL.txt'),
     ('nlohmann/json', root / 'packaging/web/licenses/nlohmann-json.txt'),
-    ('stb_truetype', root / 'build/compat/releases/slamtilt-reborn-linux-x86_64-rc6/LICENSES/stb_truetype.h'),
+    ('stb_truetype', root / 'third_party/stb/stb_truetype.h'),
 ]
 parts = ['<details style="margin:24px;color:#94a7c0"><summary>Open-source acknowledgements</summary>']
 for name, path in notices:

@@ -402,7 +402,7 @@ public:
       SDL_RenderLine(renderer, screw.x - 2, screw.y, screw.x + 2, screw.y);
     }
     box({x_ + 24, y_ + 25, 4, 43}, 2, {210, 228, 65, 255});
-    skin.text(renderer, "SLAMTILT - REBORN", x_ + 44, y_ + 22,
+    skin.text(renderer, "SLAMTILT REBORN", x_ + 44, y_ + 22,
               width_ < 680 ? 22 : 28, {245, 246, 250, 255}, true);
     skin.text(renderer, "OPTIONS", x_ + 46,
               y_ + 61, width_ < 680 ? 9 : 11, {148, 162, 184, 255});

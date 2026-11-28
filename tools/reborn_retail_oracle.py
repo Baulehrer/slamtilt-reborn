@@ -21,7 +21,7 @@ def sample(m):
   if m.table=='demon':common['raw_state_sha256']=h(0x46d400,0x400)
  return common
 
-def generate(table,steps,variant,output,track=False):
+def generate(table,steps,variant,output,track=False,inputs=None):
  prepared=ROOT/'build/oracle'/PREP[table];m=Original(prepared,table=table,track_edges=track)
  keyboard_bindings=[]
  if table=='pirate':
@@ -43,6 +43,11 @@ def generate(table,steps,variant,output,track=False):
   else:bank,order,descriptor=signed(edx),signed(eax),0
   audio.append([tick if table=='pirate'else tick+1,s,bank,order,descriptor])
  for a in SERVICES:m.u.hook_add(UC_HOOK_CODE,observed,begin=a,end=a)
+ pitch=[]
+ def pitched(u,pc,size,data):pitch.append([tick+1,u.reg_read(UC_X86_REG_EAX),u.reg_read(UC_X86_REG_EDX)])
+ m.u.hook_add(UC_HOOK_CODE,pitched,begin=0x4061b4,end=0x4061b4)  # Engine +0x94 tracker channel period.
+ scheduled={};threshold=[440,425,455][variant];duration=[4,6,3][variant]
+ for e in inputs or []:scheduled.setdefault(e['tick'],[]).append(e)
  def event(action,down,scan=None):
   e=dict(tick=tick,action=action,down=down)
   if scan is not None:e['scan']=scan
@@ -51,6 +56,9 @@ def generate(table,steps,variant,output,track=False):
  for tick in range(steps):
   phase=m.get(0x46c6ac);state=m.get(0x46c1b4,2)
   if phase!=lastphase:phases.append(dict(tick=tick,phase=phase,state=state));lastphase=phase
+  if inputs is not None:
+   for e in scheduled.pop(tick,[]):events.append(e);apply(m,e)
+   m.step(tick);states.append(m.ball());samples.append(sample(m));continue
   for action in pending.pop(tick,[]):event(action,False)
   if phase==1 and tick>=200 and tick%200==0:event('enter',True);pending.setdefault(tick+1,[]).append('enter')
   elif phase==0 and tick%200==0:event('new_game',True);event('new_game',False)
@@ -67,11 +75,11 @@ def generate(table,steps,variant,output,track=False):
    if pressed[action]!=down:event(action,down);pressed[action]=down
   m.step(tick);states.append(m.ball());samples.append(sample(m));assert m.get(0x46c67c)<=8
   if (tick+1)%10000==0:print(table,variant,tick+1,'Original',round(time.monotonic()-start,1),flush=True)
- t=dict(schema=1,table=table,case=['primary','variant-1','variant-2'][variant],tick_count=steps,inputs=events,diagnostic_shots=[],audio_tick_domain=('before-step-zero-based'if table=='pirate'else'completed-step-one-based'),states=states,audio_events=audio,**{k:[s[k]for s in samples]for k in samples[0]},phases=phases,original_reset_exact=False,executed_call_edges=[dict(callsite=hex(a),target=hex(b),count=n)for(a,b),n in sorted(m.calls.items())],policy=dict(y_threshold=threshold,pulse_steps=duration,period=40,both_flippers=variant==1),scope='Actual supported Original Retail instructions with legal keyboard actions chosen from observed ball/phase; no ball/rule/seed/timer writes. Not human play.')
+ t=dict(schema=1,table=table,case=['primary','variant-1','variant-2'][variant],tick_count=steps,inputs=events,diagnostic_shots=[],audio_tick_domain=('before-step-zero-based'if table=='pirate'else'completed-step-one-based'),states=states,audio_events=audio,pitch_calls=pitch,**{k:[s[k]for s in samples]for k in samples[0]},phases=phases,original_reset_exact=False,executed_call_edges=[dict(callsite=hex(a),target=hex(b),count=n)for(a,b),n in sorted(m.calls.items())],policy=dict(y_threshold=threshold,pulse_steps=duration,period=40,both_flippers=variant==1),scope='Actual supported Original Retail instructions with legal keyboard actions chosen from observed ball/phase; no ball/rule/seed/timer writes. Not human play.')
  source=json.loads((ROOT/'analysis/traces/pirate-complete-game.json'if table=='pirate'else prepared/'summary.json').read_text());t.update(build_sha256=source['build_sha256'],dat_sha256=source['dat_sha256'],context_hashes=source['context_hashes'],keyboard_bindings=keyboard_bindings,configured_image_sha256=configured_context_sha256,canonical_reset_verified_before_input_configuration=True)
  output.parent.mkdir(parents=True,exist_ok=True);output.write_bytes(compact(t)+b'\n')
  boundary=ROOT/'analysis/reborn-gameplay-boundary.json';sources={}
- if table=='mean':return t  # Release-bound boundary covers the Reborn 1.4 tables only.
+ if table=='mean' or inputs is not None:return t  # Release-bound boundary covers the Reborn 1.4 tables only.
  if boundary.exists():sources=json.loads(boundary.read_text()).get('sources',{})
  sources[str(output.relative_to(ROOT))]=dict(sha256=digest(output.read_bytes()),table=table,steps=steps,variant=variant,edges=t['executed_call_edges'])
  totals=Counter()
@@ -80,6 +88,6 @@ def generate(table,steps,variant,output,track=False):
  boundary.write_text(json.dumps(dict(schema=1,build_sha256=t['build_sha256'],sources=sources,executed_call_edges=[dict(callsite=a,target=b,count=n)for(a,b),n in sorted(totals.items())],scope='Actual Original shared table/DMD/collision-dispatch indirect-call edges during legal-input-only playtest routes; rendering/service internals excluded from observation; no diagnostic contacts.'),indent=2)+'\n');return t
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--table',choices=PREP,required=True);p.add_argument('--steps',type=int,default=60000);p.add_argument('--variant',type=int,choices=[0,1,2],default=0);p.add_argument('--track',action='store_true');p.add_argument('--output',type=Path);a=p.parse_args();assert a.steps>0 and a.steps%4==0
- out=a.output or ROOT/f'build/reborn-playtest/{a.table}/{["primary","variant-1","variant-2"][a.variant]}-oracle.json';generate(a.table,a.steps,a.variant,out,a.track);print(out,flush=True)
+ p=argparse.ArgumentParser();p.add_argument('--table',choices=PREP,required=True);p.add_argument('--steps',type=int,default=60000);p.add_argument('--variant',type=int,choices=[0,1,2],default=0);p.add_argument('--track',action='store_true');p.add_argument('--output',type=Path);p.add_argument('--inputs',type=Path,help='Replay this fixed legal input list instead of the policy');a=p.parse_args();assert a.steps>0 and a.steps%4==0
+ out=a.output or ROOT/f'build/reborn-playtest/{a.table}/{["primary","variant-1","variant-2"][a.variant]}-oracle.json';generate(a.table,a.steps,a.variant,out,a.track,json.loads(a.inputs.read_text())['inputs'] if a.inputs else None);print(out,flush=True)
 if __name__=='__main__':main()

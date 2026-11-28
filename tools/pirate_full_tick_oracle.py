@@ -152,6 +152,10 @@ def main():
                            (0x46c67c, 0), (0x46c6ac, 0), (0x46c72c, OBJ + 0x7000),
                            (0x46c47c, OBJ + 0xa000), (0x46c488, OBJ + 0xa800), (0x46c730,0x4d0000)]:
         put(address, value)
+    # Original ABI init405b6a copies startup pointer46c66c (sine table) into
+    # engine+0x30; it ran above before46c66c was bound. The Mean minigames read
+    # it (424bf1), so bind it as the real startup order does.
+    if args.table=='mean':put(0x46b778,get(0x46c66c))
     # Keep the original PE's canonical pool. Single-ball drain408d78 writes
     # 46c1b4 directly; relocating only this pointer table breaks later balls.
     assert [get(0x454b68+i*4) for i in range(8)] == [0x46c15c+i*100 for i in range(8)]

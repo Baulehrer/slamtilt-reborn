@@ -75,6 +75,10 @@ int main(int argc,char** argv){
   for(auto item:{std::pair{"human-image.bin",&m.image},std::pair{"human-runtime.bin",&m.runtime},std::pair{"human-dat.bin",&m.dat}})
    if(slam::sha256(*item.second)!=metadata.at("context_hashes").at(item.first))throw std::runtime_error("Context SHA mismatch: "+std::string(item.first));
   slam::validate_table_dat(definition,m.dat);
+  // Early 1.5 Mean imports lack the original engine+0x30 sine-table pointer
+  // (ABI init405b6a); the race minigame would crash on it.
+  if(table=="mean"&&m.image.size()>=0x6b77c&&!(m.image[0x6b778]|m.image[0x6b779]|m.image[0x6b77a]|m.image[0x6b77b]))
+   throw std::runtime_error("Mean Machines data was imported by an older version. Please re-import your original data (F2).");
   slam::initialize_retail_music_start(m);
 
   std::map<unsigned,std::vector<json>> inputs;

@@ -4,6 +4,7 @@
 
 - New name: **Slamtilt Reborn**.
 - **All four tables now run the original Retail game code.** Mean Machines no longer uses the native rebuild: PC (EXE or DAT-only) and Amiga imports give a context that matches the original over a complete game. Original multiplayer (F1-F8), all sounds and the original highscore table are now built in automatically. **Mean data imported before 1.5 must be re-imported (F2).** Existing Mean highscores are migrated automatically.
+- Mean Machines race minigame: fixed two crashes on entry (a missing engine table pointer and missing original routines). The engine pitch now follows the car speed as in the original. **Mean data must be re-imported once more (F2).**
 - Original F11/F12 keys: small/large score panel and table zoom.
 - Removed: the native Mean rebuild (`MeanSimulation`), its rule modules and about 240 rebuild-specific tests.
 - New main menu in 90s Amiga demo style: copper raster bars, parallax starfield, chrome logo, sine scroller and an original pixel font. The original-artwork menu remains selectable as "Classic".

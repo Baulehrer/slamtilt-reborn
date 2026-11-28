@@ -1946,3 +1946,10 @@ if(TARGET pirate_step_lift AND TARGET slamaudio AND EXISTS "${CMAKE_SOURCE_DIR}/
   add_test(NAME mean_engine_pitch COMMAND mean_engine_pitch "${CMAKE_SOURCE_DIR}/build/oracle/mean-full-game"
     "${CMAKE_SOURCE_DIR}/build/corpus/win95/_dokumente/Slam_Tilt_Win_RIP_EN/Game Files/SLAMTILT/DAT/MEAN.DAT")
 endif()
+if(EXISTS "${CMAKE_SOURCE_DIR}/build/reborn-playtest/mean/race-oracle.json" AND EXISTS "${CMAKE_SOURCE_DIR}/analysis/traces/mean-race-natural-original.json")
+  add_test(NAME mean_race_original_parity COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/verify_mean_race_parity.py" $<TARGET_FILE:slamslice>
+    "${CMAKE_SOURCE_DIR}/build/oracle/mean-full-game"
+    "${CMAKE_SOURCE_DIR}/build/corpus/win95/_dokumente/Slam_Tilt_Win_RIP_EN/Game Files/SLAMTILT/DAT/MEAN.DAT"
+    "${CMAKE_SOURCE_DIR}/analysis/traces/mean-race-natural-original.json"
+    "${CMAKE_SOURCE_DIR}/build/reborn-playtest/mean/race-oracle.json")
+endif()

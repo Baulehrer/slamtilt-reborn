@@ -1946,6 +1946,14 @@ if(TARGET pirate_step_lift AND TARGET slamaudio AND EXISTS "${CMAKE_SOURCE_DIR}/
   add_test(NAME mean_engine_pitch COMMAND mean_engine_pitch "${CMAKE_SOURCE_DIR}/build/oracle/mean-full-game"
     "${CMAKE_SOURCE_DIR}/build/corpus/win95/_dokumente/Slam_Tilt_Win_RIP_EN/Game Files/SLAMTILT/DAT/MEAN.DAT")
 endif()
+# Natural Crocodile route (two earned Cave locks -> cannon aim 434418 -> fire) through the
+# released Pirate runtime against a fresh Original reference:
+#   tools/reborn_retail_oracle.py --table pirate --steps 15600 --case croc \
+#     --inputs analysis/traces/pirate-natural-crocodile-game.json --output build/reborn-playtest/pirate/croc-oracle.json
+if(EXISTS "${CMAKE_SOURCE_DIR}/build/reborn-playtest/pirate/croc-oracle.json")
+  add_test(NAME pirate_cannon_original_parity COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/verify_reborn_playtest.py" --table pirate --case croc --output-dir "${CMAKE_BINARY_DIR}/pirate-cannon-parity")
+  set_tests_properties(pirate_cannon_original_parity PROPERTIES TIMEOUT 300)
+endif()
 if(EXISTS "${CMAKE_SOURCE_DIR}/build/reborn-playtest/mean/race-oracle.json" AND EXISTS "${CMAKE_SOURCE_DIR}/analysis/traces/mean-race-natural-original.json")
   add_test(NAME mean_race_original_parity COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/verify_mean_race_parity.py" $<TARGET_FILE:slamslice>
     "${CMAKE_SOURCE_DIR}/build/oracle/mean-full-game"

@@ -10,7 +10,7 @@ You need your own original game files. The downloads contain none.
 
 ## Download
 
-[Version 1.6 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.6)
+[Version 1.7 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.7)
 
 | Download | How to start |
 | --- | --- |
@@ -59,9 +59,8 @@ Display, visual effects, DMD, audio, controls and general settings – changes s
 
 ![Options menu](docs/screenshots/options-menu.png)
 
-## What's new in 1.6
+## What's new in 1.7
 
-- A new main menu and options screen in the spirit of the original Slam Tilt menu.
-- A new import assistant: CD images, archives, DMS, WHDLoad installs and many more Amiga disk versions – with clear feedback per table.
+- **Smooth motion** for 120 Hz and faster displays: the ball glides between the original pixels (Options → Display, off by default). Gameplay is unchanged.
 
 [Full changelog](CHANGELOG.md) · [Build from source](docs/building.md)

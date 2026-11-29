@@ -148,6 +148,8 @@ int main(int argc,char** argv){
   if(menu_at_start){SDL_Event e{};e.type=SDL_EVENT_KEY_DOWN;e.key.key=SDLK_ESCAPE;options.handle(e);}
   Owner<SDL_Texture,SDL_DestroyTexture> scene(presenting?SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,320,600):nullptr,SDL_DestroyTexture);
   if(presenting)check(bool(scene));
+  // Smooth motion renders the scene 4x supersampled so the ball can sit between original pixels.
+  int scene_scale=1;
   std::unique_ptr<slam::UiSkin> pause_skin;
   auto texture=[&](int w,int h){Owner<SDL_Texture,SDL_DestroyTexture> t(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,w,h),SDL_DestroyTexture);check(bool(t));check(SDL_SetTextureBlendMode(t.get(),SDL_BLENDMODE_BLEND));return t;};
   auto background=texture(320,600);check(SDL_UpdateTexture(background.get(),nullptr,image.rgba.data(),1280));
@@ -290,7 +292,12 @@ int main(int argc,char** argv){
    if(m.rd(0x46c6ac,4)==0&&!highscore_path.empty()&&records()!=attempted_records){const auto current=records();attempted_records=current;/* one disk write per record change; a failure is reported once, not retried every frame */if(score_store.save(highscore_path,current))saved_records=current;else options.error=score_store.error;}
    const auto render_started=profiling?SDL_GetTicksNS():0;
    if(profiling)post_step_ns+=render_started-simulation_finished;
-   if(presenting)check(SDL_SetRenderTarget(renderer.get(),scene.get()));
+   const bool smooth_motion=presenting&&!frames&&options.settings.smooth_motion;
+   if(presenting&&(smooth_motion?4:1)!=scene_scale){scene_scale=smooth_motion?4:1;scene.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,320*scene_scale,600*scene_scale));check(bool(scene));
+    // Sprites keep hard original pixels in the supersampled scene; the default stays untouched.
+    const auto mode=smooth_motion?SDL_SCALEMODE_NEAREST:SDL_SCALEMODE_LINEAR;check(SDL_SetTextureScaleMode(background.get(),mode));check(SDL_SetTextureScaleMode(ball_texture.get(),mode));
+    for(auto&t:lamp_textures)check(SDL_SetTextureScaleMode(t.get(),mode));for(auto&t:flipper_textures)check(SDL_SetTextureScaleMode(t.get(),mode));}
+   if(presenting){check(SDL_SetRenderTarget(renderer.get(),scene.get()));check(SDL_SetRenderScale(renderer.get(),float(scene_scale),float(scene_scale)));}
    const float field_y=presenting?0.f:80.f;
    check(SDL_SetRenderDrawColor(renderer.get(),0,0,0,255));check(SDL_RenderClear(renderer.get()));const SDL_FRect field{0,field_y,320,600};check(SDL_RenderTexture(renderer.get(),background.get(),nullptr,&field));
    for(unsigned i=0;i<lamps.size();++i){const auto&l=lamps[i];const auto frame=l.frame(m.image);
@@ -313,24 +320,27 @@ int main(int argc,char** argv){
     auto mask=outline;const auto bitmap=m.rd(b+84,4);if(bitmap>=0x1100000)mask=slam::windows_ball_occlusion(mask,m.dat,bitmap-0x1100000,point[0],point[1]);
     const auto&pixels=pixel_bank[unsigned(point[1])/8];std::array<std::uint8_t,960>rgba{};
     for(unsigned i=0;i<240;++i){for(unsigned c=0;c<3;++c)rgba[i*4+c]=image.palette_rgba[pixels[i]*4+c];rgba[i*4+3]=255-mask.preserve_background[i];}
-    check(SDL_UpdateTexture(ball_texture.get(),nullptr,rgba.data(),64));const SDL_FRect d{float(point[0]),float(point[1])+field_y,16,15};check(SDL_RenderTexture(renderer.get(),ball_texture.get(),nullptr,&d));
+    check(SDL_UpdateTexture(ball_texture.get(),nullptr,rgba.data(),64));SDL_FRect d{float(point[0]),float(point[1])+field_y,16,15};
+    if(smooth_motion){const auto f=slam::ball_display_position_smooth(std::int32_t(m.rd(b,4)),std::int32_t(m.rd(b+4,4)),std::int32_t(m.rd(b+8,4)),std::int32_t(m.rd(b+12,4)),accumulator);d.x=f[0];d.y=f[1]+field_y;}
+    check(SDL_RenderTexture(renderer.get(),ball_texture.get(),nullptr,&d));
    }
    }
    std::array<std::uint8_t,1920*4>dmd{};const auto colors=m.rd(m.rd(0x46c644,4)+8,4)+0x20;
    for(unsigned i=0;i<1920;++i){const auto level=m.rd(m.rd(0x46c47c,4)+i,1);if(level>3)throw std::runtime_error("Invalid original DMD level");const auto color=m.rd(colors+level,1);for(unsigned c=0;c<3;++c){const auto&settings=options.settings;if(!presenting||settings.color==0)dmd[i*4+c]=image.palette_rgba[color*4+c];else if(settings.color==1)dmd[i*4+c]=level*(c==0?85:c==1?53:0);else if(settings.color==2)dmd[i*4+c]=level*85;else dmd[i*4+c]=level*(c==0?settings.custom_r:c==1?settings.custom_g:settings.custom_b)/3;}dmd[i*4+3]=255;}
    check(SDL_UpdateTexture(dmd_texture.get(),nullptr,dmd.data(),96*4));const SDL_FRect dmd_rect{16,10,288,60};if(!presenting)check(SDL_RenderTexture(renderer.get(),dmd_texture.get(),nullptr,&dmd_rect));
    else{
-    check(SDL_SetRenderTarget(renderer.get(),nullptr));const auto&settings=options.settings;
+    check(SDL_SetRenderTarget(renderer.get(),nullptr));check(SDL_SetRenderScale(renderer.get(),1,1));const auto&settings=options.settings;
     if(settings.fullscreen!=applied.fullscreen||settings.fullscreen_mode!=applied.fullscreen_mode||settings.window_width!=applied.window_width||settings.window_height!=applied.window_height){
      const SDL_DisplayMode*mode=nullptr;if(settings.fullscreen&&settings.fullscreen_mode==1)for(const auto&candidate:display_modes)if(candidate.w==settings.window_width&&candidate.h==settings.window_height&&(!mode||candidate.refresh_rate>mode->refresh_rate))mode=&candidate;
      if((!settings.fullscreen||settings.fullscreen_mode!=1||mode)&&slam::apply_window_mode(window.get(),settings.fullscreen,mode,settings.window_width,settings.window_height))applied=settings;else options.error=SDL_GetError();
     }
     int width=0,height=0;check(SDL_GetRenderOutputSize(renderer.get(),&width,&height));check(SDL_SetRenderDrawColor(renderer.get(),8,12,20,255));check(SDL_RenderClear(renderer.get()));
-    const auto b=m.rd(0x454b68,4);const float bx=float(std::int32_t(m.rd(b,4)))/65536+8,by=float(std::int32_t(m.rd(b+4,4)))/65536+7;
+    const auto b=m.rd(0x454b68,4);float bx=float(std::int32_t(m.rd(b,4)))/65536+8,by=float(std::int32_t(m.rd(b+4,4)))/65536+7;
+    if(smooth_motion){const auto f=slam::ball_display_position_smooth(std::int32_t(m.rd(b,4)),std::int32_t(m.rd(b+4,4)),std::int32_t(m.rd(b+8,4)),std::int32_t(m.rd(b+12,4)),accumulator);bx=f[0]+15;by=f[1]+14;}
     auto layout=slam::display_layout(width,height,settings.dmd_position,settings.dmd_size,settings.zoom,settings.aspect,bx,by,600);
     if(settings.dmd_position==3){layout.dmd.x=(width-layout.dmd.w)*settings.overlay_x;layout.dmd.y=(height-layout.dmd.h)*settings.overlay_y;}
     check(SDL_SetTextureScaleMode(scene.get(),settings.smooth?SDL_SCALEMODE_LINEAR:SDL_SCALEMODE_NEAREST));const SDL_Rect clip{int(layout.viewport.x),int(layout.viewport.y),int(layout.viewport.w),int(layout.viewport.h)};
-    check(SDL_SetRenderClipRect(renderer.get(),&clip));presentation.draw(scene.get(),layout.table,settings.visual);check(SDL_SetRenderClipRect(renderer.get(),nullptr));cabinet_dmd.draw(dmd.data());if(!slam::cabinet_dmd_enabled())presentation.draw(dmd_texture.get(),layout.dmd,settings.visual,true);if(!options.open)slam::draw_gamepad_pull(renderer.get(),gamepad,height);options.draw(renderer.get(),width,height);
+    check(SDL_SetRenderClipRect(renderer.get(),&clip));presentation.draw(scene.get(),layout.table,settings.visual,false,float(scene_scale));check(SDL_SetRenderClipRect(renderer.get(),nullptr));cabinet_dmd.draw(dmd.data());if(!slam::cabinet_dmd_enabled())presentation.draw(dmd_texture.get(),layout.dmd,settings.visual,true);if(!options.open)slam::draw_gamepad_pull(renderer.get(),gamepad,height);options.draw(renderer.get(),width,height);
     if(paused&&!options.open){if(!pause_skin)pause_skin=std::make_unique<slam::UiSkin>();pause_skin->text(renderer.get(),"Paused · P to resume",20,20,20,{255,220,160,255},true);}
     if(!trace.empty())ui_frames.push_back({{"elapsed_ms",double(SDL_GetTicksNS()-started)/1e6},{"frame",frame},{"tick",tick},{"menu",options.open},{"focused",audio_focus},{"paused",paused},{"audio_device_paused",audio_device_paused},{"zoom",settings.zoom},{"aspect",settings.aspect},{"dmd_position",settings.dmd_position},{"viewport",{layout.viewport.x,layout.viewport.y,layout.viewport.w,layout.viewport.h}},{"table",{layout.table.x,layout.table.y,layout.table.w,layout.table.h}},{"dmd",{layout.dmd.x,layout.dmd.y,layout.dmd.w,layout.dmd.h}}});
    }

@@ -39,6 +39,8 @@ struct PortSettings {
   bool fullscreen = true, smooth = false;
 #endif
   bool modern_menu = true, reduced_motion = false;
+  // Presentation only: sub-pixel ball between the fixed 5 ms physics steps.
+  bool smooth_motion = false;
   int language = 0; // 0 English, 1 Deutsch
   float zoom = 1.f, dmd_size = 1.f, volume = 1.f;
   int dmd_position = 0, aspect = 0, color = 0;
@@ -113,7 +115,8 @@ public:
     ReducedMotion = 41,
     PadLeftFlipper = 42, PadRightFlipper, PadPlunger, PadNudgeLeft,
     PadNudgeRight, PadNudgeUp, PadSpecialLeft, PadSpecialRight,
-    Language = 50
+    Language = 50,
+    SmoothMotion = 51
   };
   void select_option(Option option) {
     selected_ = option;
@@ -151,6 +154,7 @@ public:
       s.fullscreen = j.at("fullscreen").get<bool>();
       s.modern_menu = j.value("modern_menu", true);
       s.reduced_motion = j.value("reduced_motion", false);
+      s.smooth_motion = j.value("smooth_motion", false);
       s.language = std::clamp(j.value("language", 0), 0, 1);
       s.gamepad_buttons=j.value("gamepad_buttons",slam::GamepadInput::defaults);
       s.smooth = j.at("smooth").get<bool>();
@@ -550,7 +554,7 @@ private:
   std::vector<int> category_rows(int c) const {
     switch (c) {
     case 0:
-      return {0, 8, 9, 1, 5, 4};
+      return {0, 8, 9, 1, 5, 4, 51};
     case 1:
       return {26, 27, 28, 29, 30, 31, 32, 33, 34, 35};
     case 2:
@@ -725,6 +729,9 @@ private:
     case 41:
       return std::string("Reduced motion: ") +
              (settings.reduced_motion ? "On" : "Off");
+    case 51:
+      return std::string("Smooth motion: ") +
+             (settings.smooth_motion ? "On" : "Off");
     case 50:
       return std::string("Language: ") +
              (settings.language == 1 ? "Deutsch" : "English");
@@ -979,6 +986,9 @@ private:
     case 41:
       settings.reduced_motion = !settings.reduced_motion;
       break;
+    case 51:
+      settings.smooth_motion = !settings.smooth_motion;
+      break;
     case 50:
       settings.language = settings.language == 1 ? 0 : 1;
       break;
@@ -1004,6 +1014,7 @@ private:
                             {"smooth", settings.smooth},
                             {"modern_menu", settings.modern_menu},
                             {"reduced_motion", settings.reduced_motion},
+                            {"smooth_motion", settings.smooth_motion},
                             {"language", settings.language},
                             {"zoom", settings.zoom},
                             {"dmd_size", settings.dmd_size},

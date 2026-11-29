@@ -8,7 +8,7 @@ layout(set=3,binding=0,std140) uniform Params {
   vec4 shape; // source pixel size, output width/height
   vec4 light; // strength, bloom, sharpness, saturation
   vec4 crt;   // scanlines, mask, curvature, color fringe
-  vec4 flags; // clean scaling, dmd, unused
+  vec4 flags; // clean scaling, dmd, source texels per original pixel, unused
 };
 vec2 clean_uv(vec2 v){
   vec2 size=1./shape.xy;
@@ -45,9 +45,10 @@ void main(){
   }
   // Scanlines need ~3 output rows per source row; below that they alias into
   // moire at fractional zoom levels, so fade them out smoothly.
-  float rows_per_texel=shape.w*shape.y;
+  float original_texel=shape.y*max(flags.z,1.);
+  float rows_per_texel=shape.w*original_texel;
   float scan_weight=crt.x*smoothstep(1.5,3.,rows_per_texel);
-  float scan=.5+.5*cos(v.y/shape.y*6.2831853);
+  float scan=.5+.5*cos(v.y/original_texel*6.2831853);
   color*=1.-scan_weight*scan*.65;
   float column=mod(floor(gl_FragCoord.x),3.);
   vec3 mask_color=column<1.?vec3(1.,.72,.72):column<2.?vec3(.72,1.,.72):vec3(.72,.72,1.);

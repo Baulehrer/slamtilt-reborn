@@ -99,7 +99,7 @@ bool Presentation::available() const {
 #endif
 }
 const std::string& Presentation::status() const{return impl_->message;}
-void Presentation::draw(SDL_Texture* source,const SDL_FRect& dest,const VisualSettings& settings,bool dmd) {
+void Presentation::draw(SDL_Texture* source,const SDL_FRect& dest,const VisualSettings& settings,bool dmd,float source_scale) {
   auto* r=impl_->renderer;
 #ifdef SLAM_GPU_EFFECTS
   if(available() && settings.preset!=0 && settings.strength>0) {
@@ -131,7 +131,7 @@ void Presentation::draw(SDL_Texture* source,const SDL_FRect& dest,const VisualSe
     float sw=1,sh=1;SDL_GetTextureSize(source,&sw,&sh);
     const std::array<float,16> uniforms{{1/sw,1/sh,dest.w,dest.h,settings.strength,bloom,dmd?0:settings.sharpness,dmd?1:settings.saturation,
       dmd?0:settings.scanlines,dmd?0:settings.mask,dmd?0:settings.curvature,dmd?0:settings.chromatic,
-      !dmd && settings.preset==1?1.f:0.f,dmd?1.f:0.f,0,0}};
+      !dmd && settings.preset==1?1.f:0.f,dmd?1.f:0.f,std::max(source_scale,1.f),0}};
     if(SDL_SetGPURenderStateFragmentUniforms(l.composite,0,uniforms.data(),sizeof(uniforms)) && SDL_SetGPURenderState(r,l.composite) &&
        SDL_RenderTexture(r,source,nullptr,&dest) && SDL_SetGPURenderState(r,nullptr))
       return;
@@ -140,7 +140,7 @@ void Presentation::draw(SDL_Texture* source,const SDL_FRect& dest,const VisualSe
     SDL_Log("%s",impl_->message.c_str());
   }
 #else
-  (void)settings;(void)dmd;
+  (void)settings;(void)dmd;(void)source_scale;
 #endif
   if(!SDL_RenderTexture(r,source,nullptr,&dest))throw std::runtime_error(SDL_GetError());
 }

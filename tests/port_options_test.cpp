@@ -135,5 +135,11 @@ int main() {
     PortOptions persisted;persisted.load(true);key(persisted,SDLK_ESCAPE);persisted.settings.modern_menu=false;persisted.settings.reduced_motion=true;choose(persisted,PortOptions::Apply,SDLK_RETURN);
     PortOptions loaded;loaded.load(true);assert(!loaded.settings.modern_menu&&loaded.settings.reduced_motion);
   }
+  {
+    PortOptions options;options.load(false);assert(!options.settings.smooth_motion);
+    key(options,SDLK_ESCAPE);choose(options,PortOptions::SmoothMotion);assert(options.settings.smooth_motion);
+    PortOptions persisted;persisted.load(true);key(persisted,SDLK_ESCAPE);choose(persisted,PortOptions::SmoothMotion);choose(persisted,PortOptions::Apply,SDLK_RETURN);
+    PortOptions loaded;loaded.load(true);assert(loaded.settings.smooth_motion);
+  }
   SDL_Quit();std::filesystem::remove_all(root);
 }

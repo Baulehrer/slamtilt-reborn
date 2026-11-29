@@ -4,6 +4,15 @@ Run commands from the repository root on a Linux host with Docker. These are pac
 
 Each platform builds a verified private libxmp copy with the STIM timing patch; the original source checkout is not modified. A mismatched upstream source fails the build instead of silently using a different patch.
 
+## All platforms in one step
+
+```sh
+tools/build-release.sh            # all six assets into build/release-<version>/assets
+tools/build-release.sh --publish  # additionally tag v<version> and create the GitHub release
+```
+
+The version comes from `project(... VERSION)` in `CMakeLists.txt` and is written into the Windows installer. `CHANGELOG.md` needs a `## <version>` entry and `releases/v<version>/RELEASE-NOTES.md` must exist. The script builds the four platforms below, resets file ownership after each Docker step, checks that no original game data entered a package and writes `SHA256SUMS` (also copied to `releases/v<version>/`). Commit those files before `--publish`. Output directories carry the version, so earlier releases are kept.
+
 ## Linux x86_64
 
 Build the compatibility image from the pinned archives, then build an asset-free runtime:

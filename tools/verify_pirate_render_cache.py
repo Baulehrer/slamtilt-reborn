@@ -4,7 +4,7 @@ import hashlib,json,os,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    f=json.loads((ROOT/'analysis/traces/pirate-render-cache.json').read_text());work=ROOT/'build/oracle/pirate-render-cache'
+    f=json.loads((ROOT/'analysis/traces/pirate-render-cache.json').read_text());work=ROOT/'build/oracle/pirate-render-cache';work.mkdir(parents=True,exist_ok=True)
     trace=work/'verified.json';capture=work/'verified.bmp';timing=work/'verified-timing.json'
     subprocess.run([ROOT/'tools/slampirate','--data',ROOT/'build/imported/pirate-retail','--frames','1000','--no-audio',
         '--replay',ROOT/'analysis/traces/pirate-acceptance-multiball.json','--full-state-trace','--trace-output',trace,

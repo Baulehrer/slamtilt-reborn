@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Original/reset proof of frozen native legal-input repeated-game candidates."""
-import json
+import argparse, json
 from pirate_campaign_magnets_oracle import Combined
 from pirate_adventure_oracle import ROOT, compact, digest
 from verify_pirate_acceptance import CASES, SCOPE, contracts
 
 
 def main():
+    p=argparse.ArgumentParser();p.add_argument('--cases',nargs='+',choices=list(CASES),default=list(CASES))
+    selected=p.parse_args().cases
     for case,index in CASES.items():
+        if case not in selected:continue
         source_path=ROOT/f'build/oracle/pirate-acceptance-sweep/policy-{index}.json'
         source=json.loads(source_path.read_text())
         assert not source['diagnostic_shots'] and source['result']['status']=='TWO_FINITE_GAMES'
@@ -23,7 +26,7 @@ def main():
                 if expected['label'] not in ('phase_change','game_over','third_game_free_ball'):continue
                 m=r.mark(expected['label'])
                 assert m['phase']==expected['phase'],(case,r.tick,'phase')
-                assert r.m.get(0x46c67c)==expected['ball_count'],(case,r.tick,'pool')
+                assert 'ball_count' not in expected or r.m.get(0x46c67c)==expected['ball_count'],(case,r.tick,'pool')
         t=r.finish(case)
         t.update(scope=SCOPE,source_candidate_sha256=digest(source_path.read_bytes()),
                  source_policy=source['policy'],source_steps=source['tick_count'])

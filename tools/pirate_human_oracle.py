@@ -180,6 +180,7 @@ def main():
                 if key not in ('states', 'initial_state', 'final_state')}
     metadata.update(initial_state=fields(states[0]), final_state=fields(states[-1]),
                     trace_sha256=digest((output / 'trace.json').read_bytes()),
+                    states_sha256=digest(bytes(v for state in states for v in state)),
                     initializer='40404c(EAX0,EDX3b)->408ae0',
                     input='Enter down/up via40404c(EAX0/1,EDX1c)',
                     original_step='409154 poses ->40950c scheduler/43163c/409588',

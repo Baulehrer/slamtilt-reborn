@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.6)
+## 1.6 — 2026-11-29
 
 - **New main menu in the spirit of the original Slam Tilt menu:** chrome logo, four gold table buttons with live table previews on a steel plate, a PC/Amiga badge per table and a button row for highscores, options, import, help, credits and quit. The 1.5 demo-style menu and the MENU.DAT-based classic menu are retired.
 - **Options in the same style:** steel plate, gold tabs, sliders and buttons. All settings are unchanged.

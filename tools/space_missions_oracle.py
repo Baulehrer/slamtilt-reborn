@@ -26,8 +26,8 @@ class Mission(Chain):
  def top(self,label):
   self.free();self.park(220);self.shot(label,0,210,18);self.free();self.mark(label+'_after')
  def generate_case(self,case):
-  mode={'race':1,'hack':2,'blam':3}[case];event={'race':2,'hack':4,'blam':5}[case]
-  self.prefix();self.shot('admit_'+case,*EVENTS[event]);self.free();self.mark('mission_started');assert self.m.get(0x46c6ac)==5 and self.m.get(0x46ee34,2)==mode
+  mode={'race':1,'hack':2,'blam':3,'blam-guard':3}[case];event={'race':2,'hack':4,'blam':5,'blam-guard':5}[case]
+  self.prefix();self.shot('admit_'+case.split('-')[0],*EVENTS[event]);self.free();self.mark('mission_started');assert self.m.get(0x46c6ac)==5 and self.m.get(0x46ee34,2)==mode
   if case=='race':
    self.top('top_sets_first');self.hit(2,'goal_first_place');self.mark('race_goal_paid')
    while self.m.get(0x46c6ac)==5:self.park(1);assert self.tick<20000
@@ -36,6 +36,14 @@ class Mission(Chain):
    wrong=(target+1)%7;self.hit(wrong,'wrong_password');self.mark('wrong_password_guard')
    self.hit(target,'winning_password');self.mark('hack_paid')
    while self.m.get(0x46c6ac)==5:self.park(1);assert self.tick<16000
+  elif case=='blam-guard':
+   # Last target shot through the wrong lane: no event 6, so the top target
+   # must not pay the unearned final award.
+   self.hit(0,'blam_first');self.hit(0,'blam_duplicate');self.mark('duplicate_guard')
+   for event in [2,3,4,5]:self.hit(event,'blam_target_'+str(event))
+   self.free();self.park(220);self.shot('blam_target_6',1,187,82);self.free();self.mark('wrong_lane_no_event6')
+   self.mark('one_target_remaining');self.top('final_target');self.mark('unearned_final_guard')
+   while self.m.get(0x46c6ac)==5:self.park(1);assert self.tick<18000
   else:
    self.hit(0,'blam_first');self.hit(0,'blam_duplicate');self.mark('duplicate_guard')
    for event in [2,3,4,5,6]:self.hit(event,'blam_target_'+str(event))
@@ -57,4 +65,4 @@ class Mission(Chain):
   self.m=keep;t['original_reset_exact']=True
   (ROOT/f'build/oracle/space-modes/{case}.json').write_bytes(compact(t)+b'\n');print('MISSION ORIGINAL VERIFIED',case,self.tick,self.payments,flush=True)
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--case',choices=['race','hack','blam'],required=True);a=p.parse_args();Mission().generate_case(a.case)
+ p=argparse.ArgumentParser();p.add_argument('--case',choices=['race','hack','blam','blam-guard'],required=True);a=p.parse_args();Mission().generate_case(a.case)

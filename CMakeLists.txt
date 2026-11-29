@@ -135,6 +135,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/build/compat/pirate-build.json")
   set_tests_properties(pirate_compat_runtime PROPERTIES TIMEOUT 180)
 endif()
 add_test(NAME pirate_completion_contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/verify_pirate_completion.py")
+set_tests_properties(pirate_completion_contract PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/build/manual-rules/pirate.txt")
 add_test(NAME pirate_knife_auto COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/verify_pirate_knife_auto.py")
 set_tests_properties(pirate_knife_auto PROPERTIES TIMEOUT 120)
 add_test(NAME pirate_mermaid_chains COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/verify_pirate_mermaid.py")
@@ -231,6 +232,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/build/generated/pirate_step.cpp")
   target_link_libraries(pirate_step_probe PRIVATE pirate_step_lift nlohmann_json::nlohmann_json)
   if(EXISTS "${CMAKE_SOURCE_DIR}/analysis/demon-completion-contract.json")
     add_test(NAME demon_completion_audit COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/verify_demon_completion.py")
+set_tests_properties(demon_completion_audit PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/build/manual-rules/demon.txt")
     set_tests_properties(demon_completion_audit PROPERTIES DEPENDS "demon_legal_session;demon_variants;demon_banks;demon_video;demon_final;demon_modes;demon_clock;demon_base_rules")
   endif()
   if(EXISTS "${CMAKE_SOURCE_DIR}/analysis/traces/demon-legal-game-rewards.json")
@@ -531,7 +533,10 @@ endif()
 add_executable(windows_dmd_probe tests/windows_dmd_probe.cpp)
 target_include_directories(windows_dmd_probe PRIVATE src)
 
-add_test(NAME mean_lamp_rule_gameplay_bundle COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py" --steps 400000 --require-active --require-targets --output "${CMAKE_SOURCE_DIR}/analysis/traces/mean-lamp-rule-gameplay-validation.json")
+# The native Mean probes were retired (a1a67fa); these route bundles need them.
+if(TARGET mean_sim_probe AND TARGET mean_probe)
+  add_test(NAME mean_lamp_rule_gameplay_bundle COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py" --steps 400000 --require-active --require-targets --output "${CMAKE_SOURCE_DIR}/analysis/traces/mean-lamp-rule-gameplay-validation.json")
+endif()
 if(EXISTS "${CMAKE_SOURCE_DIR}/build/corpus/win95/demo-1997/Slam Tilt Demo (Windows, 1996) - SLAMTILT/DAT/MEAN.DAT")
 endif()
 if(EXISTS "${CMAKE_SOURCE_DIR}/build/corpus/win95/demo-1997/Slam Tilt Demo (Windows, 1996) - SLAMTILT/DAT/MAIN.DAT")
@@ -571,19 +576,21 @@ if(TARGET mean_flipper_lift AND EXISTS "${CMAKE_SOURCE_DIR}/build/mean-prepared/
         "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py" --scenario multiball --steps 225000 --require-active --require-multiball
         --output "${CMAKE_SOURCE_DIR}/analysis/traces/mean-multiball-gameplay-validation.json")
     endif()
-    add_test(NAME mean_mode6_gameplay_bundle COMMAND "${Python3_EXECUTABLE}"
-      "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py" --scenario mode6 --steps 400000 --require-active --require-mode6
-      --output "${CMAKE_SOURCE_DIR}/analysis/traces/mean-mode6-gameplay-validation.json")
+    if(TARGET mean_sim_probe AND TARGET mean_probe)
+      add_test(NAME mean_mode6_gameplay_bundle COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py" --scenario mode6 --steps 400000 --require-active --require-mode6
+        --output "${CMAKE_SOURCE_DIR}/analysis/traces/mean-mode6-gameplay-validation.json")
+    endif()
     add_test(NAME windows_dmd_oracle COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tools/verify_windows_dmd_replay.py" "$<TARGET_FILE:windows_dmd_probe>")
-    if(TARGET mean_minigame_lift AND EXISTS "${CMAKE_SOURCE_DIR}/build/mean-minigame-prepared/image.bin")
+    if(TARGET mean_sim_probe AND TARGET mean_probe AND TARGET mean_minigame_lift AND EXISTS "${CMAKE_SOURCE_DIR}/build/mean-minigame-prepared/image.bin")
       add_test(NAME mean_minigame_gameplay_bundle COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py"
         --scenario minigame --steps 200000 --require-active --require-capture --require-minigame
         --output "${CMAKE_SOURCE_DIR}/analysis/traces/mean-minigame-gameplay-validation.json")
     endif()
 
-    if(EXISTS "${CMAKE_SOURCE_DIR}/build/mean-prepared/normals-4.bin")
+    if(TARGET mean_sim_probe AND TARGET mean_probe AND EXISTS "${CMAKE_SOURCE_DIR}/build/mean-prepared/normals-4.bin")
       add_test(NAME mean_gameplay_bundle COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py"
         --scenario mode5 --steps 120000 --require-active --require-capture --require-mode5 --require-reward
@@ -593,7 +600,7 @@ if(TARGET mean_flipper_lift AND EXISTS "${CMAKE_SOURCE_DIR}/build/mean-prepared/
 endif()
 
 
-if(TARGET mean_flipper_lift AND EXISTS "${CMAKE_SOURCE_DIR}/build/mean-prepared/pe-data.bin"
+if(TARGET mean_sim_probe AND TARGET mean_probe AND TARGET mean_flipper_lift AND EXISTS "${CMAKE_SOURCE_DIR}/build/mean-prepared/pe-data.bin"
    AND EXISTS "${CMAKE_SOURCE_DIR}/build/corpus/win95/demo-1997/Slam Tilt Demo (Windows, 1996) - SLAMTILT/DAT/MEAN.DAT")
   add_test(NAME mean_turn_gameplay_bundle COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/probe_mean_routes.py" --steps 400000 --require-active --require-turn --require-material5 --output "${CMAKE_SOURCE_DIR}/analysis/traces/mean-turn-gameplay-validation.json")
 endif()
@@ -834,7 +841,9 @@ add_test(NAME mean_switch_boundary_oracle COMMAND "${CMAKE_SOURCE_DIR}/build/ven
 
 add_executable(pirate_engine_probe tests/pirate_engine_probe.cpp)
 target_link_libraries(pirate_engine_probe PRIVATE slamassets nlohmann_json::nlohmann_json)
+if(TARGET mean_probe)  # validate_pirate_engine.py compares against the retired mean_probe
 add_test(NAME pirate_engine_validation COMMAND "${CMAKE_SOURCE_DIR}/build/venv/bin/python" "${CMAKE_SOURCE_DIR}/tools/validate_pirate_engine.py")
+endif()
 
 
 add_executable(table_profile_probe tests/table_profile_probe.cpp)
@@ -1041,6 +1050,7 @@ endif()
 
 if(EXISTS "${CMAKE_SOURCE_DIR}/analysis/demon-rc-island.json")
   add_test(NAME demon_release_gate COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/verify_demon_release_gate.py" --negative-tests)
+set_tests_properties(demon_release_gate PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/build/compat/releases/slamtilt-demon-rc1.tar.gz")
   set_tests_properties(demon_release_gate PROPERTIES DEPENDS demon_completion_audit TIMEOUT 60)
 endif()
 
@@ -1071,6 +1081,7 @@ set_tests_properties(dat_only_import_acceptance PROPERTIES TIMEOUT 240 RUN_SERIA
 set_tests_properties(mean_retail_import_acceptance PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
 if(EXISTS "${CMAKE_SOURCE_DIR}/analysis/reborn-release-island.json")
   add_test(NAME reborn_release_integrity COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/verify_reborn_release.py" --negative-tests)
+set_tests_properties(reborn_release_integrity PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/build/compat/releases/slamtilt-reborn-linux-x86_64-rc1.tar.gz")
   set_tests_properties(reborn_release_integrity PROPERTIES TIMEOUT 60)
 endif()
 

@@ -123,7 +123,7 @@ class Recorder:
             timing_sha256=digest(compact(trace['timing'])),lifecycle_sha256=digest(compact(trace['lifecycle'])))
         for key in sequences:fixture[key.replace('_sha256','_sequence_sha256')]=digest(''.join(trace[key]).encode())
         (ROOT/f'analysis/traces/pirate-{case}.json').write_text(json.dumps(fixture,indent=2)+'\n')
-        print(case,self.tick,'steps',self.milestones[-1],flush=True)
+        print(case,self.tick,'steps',self.milestones[-1] if self.milestones else None,flush=True)
         return trace
 
 

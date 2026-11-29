@@ -18,7 +18,7 @@ def main():
    jobs.append((table,subprocess.Popen([a.build/'asset_read_audit',table,data/table/(table+'-prepared'),data/table/(table.upper()+'.DAT'),pc,fixture,str(a.ticks),reads/(table+'.json')],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)))
   for table,job in jobs:
    out,err=job.communicate(timeout=180);assert job.returncode==0,(table,err);print(out.strip(),flush=True)
-  subprocess.run([a.build/'slamnative-data',ROOT/'build/asset-read-audit/native.bin'],check=True,capture_output=True)
+  (ROOT/'build/asset-read-audit').mkdir(parents=True,exist_ok=True);subprocess.run([a.build/'slamnative-data',ROOT/'build/asset-read-audit/native.bin'],check=True,capture_output=True)
   subprocess.run(['python3',ROOT/'tools/classify_asset_read_audit.py','--data',data,'--reads',reads,'--report',a.report],check=True)
   report=json.loads(a.report.read_text());report.update(production_binaries_unchanged_by_audit_build=before,reference_sha256=references,instrumentation=json.loads((a.build/'asset-audit/instrumentation.json').read_text()))
   report['reader_evidence']={t:json.loads((reads/(t+'.json')).read_text())for t,_ in jobs}

@@ -98,10 +98,11 @@ def main():
             if target not in TARGETS:TARGETS.append(target)
     else:
         selected=None
-    search=json.loads((ROOT/'build/oracle/pirate-legal-key-search/search.json').read_text())
     edges=Counter();cases=[];entries=[]
-    post=json.loads((ROOT/'build/oracle/pirate-legal-key-search-after-feedback/search.json').read_text())
-    if selected is None:selected=[search['policies'][i]for i in INDICES]+[post['policies'][i]for i in [11,18,29]]
+    if selected is None:
+        search=json.loads((ROOT/'build/oracle/pirate-legal-key-search/search.json').read_text())
+        post=json.loads((ROOT/'build/oracle/pirate-legal-key-search-after-feedback/search.json').read_text())
+        selected=[search['policies'][i]for i in INDICES]+[post['policies'][i]for i in [11,18,29]]
     for policy in selected:
         index=policy['index'];trace=generate(policy,args.tail_steps);cases.append(trace['case'])
         entries.append(dict(case=trace['case'],steps=trace['tick_count'],target=trace['missing_target'],

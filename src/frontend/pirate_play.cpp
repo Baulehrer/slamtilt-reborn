@@ -147,7 +147,7 @@ int run_pirate_play(int argc,char**argv) {
       SDL_free(modes);
     }
     Owner<SDL_Texture,SDL_DestroyTexture> table(texture(renderer.get(),320,600),SDL_DestroyTexture);
-    const int target_height=slam::cabinet_dmd_enabled()?600:400;
+    int target_height=slam::cabinet_dmd_enabled()?600:400;
     Owner<SDL_Texture,SDL_DestroyTexture> target(texture(renderer.get(),320,target_height,true),SDL_DestroyTexture);
     // Smooth motion renders the scene 4x supersampled so the ball can sit between original pixels.
     int scene_scale=1;
@@ -382,9 +382,11 @@ int run_pirate_play(int argc,char**argv) {
       // Original camera consumes the previous rendered projected coordinates,
       // not a new physics center on every5ms tick. Its state stays outside the
       // verified gameplay machine, whose integer fixtures omit render writes.
-      const int scroll=slam::cabinet_dmd_enabled()?0:camera.scroll(unsigned(accumulator/1000000)%5);
+      // View "Whole table" shows all 600 rows like the cabinet DMD layout; the camera keeps running.
+      const bool whole_table=slam::cabinet_dmd_enabled()||!options.settings.original_camera;
+      const int scroll=whole_table?0:camera.scroll(unsigned(accumulator/1000000)%5);
       const bool smooth_motion=!frames&&options.settings.smooth_motion;
-      const float smooth_scroll=slam::cabinet_dmd_enabled()?0.f:camera.scroll_smooth(accumulator%5000000);
+      const float smooth_scroll=whole_table?0.f:camera.scroll_smooth(accumulator%5000000);
       camera_balls.clear();
       for(const auto& shown:balls)camera_balls.push_back({shown.second[1],unsigned(value(shown.first,0x58))&0xffff});
       const auto nudge=session.nudge_state();
@@ -393,7 +395,7 @@ int run_pirate_play(int argc,char**argv) {
       if(!trace_path.empty())for(const auto& b:camera_balls)camera_inputs.push_back({b.y,b.state});
       if(!trace_path.empty())scene_origins.push_back({{"tick",session.ticks()},{"camera_scroll",scroll},
         {"horizontal_pixels",std::int32_t(nudge[9])},{"vertical_fixed",std::int32_t(nudge[7])},{"origin",origin},{"camera_state",camera.state()},{"projected_balls",camera_inputs}});
-      if((smooth_motion?4:1)!=scene_scale){scene_scale=smooth_motion?4:1;target.reset(texture(renderer.get(),320*scene_scale,target_height*scene_scale,true));
+      if((smooth_motion?4:1)!=scene_scale||(whole_table?600:400)!=target_height){scene_scale=smooth_motion?4:1;target_height=whole_table?600:400;target.reset(texture(renderer.get(),320*scene_scale,target_height*scene_scale,true));
         // Sprites keep hard original pixels in the supersampled scene; the default stays untouched.
         const auto mode=smooth_motion?SDL_SCALEMODE_NEAREST:SDL_SCALEMODE_LINEAR;
         SDL_SetTextureScaleMode(table.get(),mode);SDL_SetTextureScaleMode(ball_texture.get(),mode);
@@ -454,7 +456,7 @@ int run_pirate_play(int argc,char**argv) {
       }
       int width=0,height=0;SDL_GetRenderOutputSize(renderer.get(),&width,&height);
       SDL_SetRenderDrawColor(renderer.get(),8,12,20,255);SDL_RenderClear(renderer.get());
-      auto layout=display_layout(width,height,physics_only?3:settings.dmd_position,settings.dmd_size,settings.zoom,settings.aspect,smooth_motion?smooth_focus[0]+7:float(position[0]+7),smooth_motion?smooth_focus[1]-smooth_scroll+7:float(position[1]-scroll+7),slam::cabinet_dmd_enabled()?600.f:400.f);
+      auto layout=display_layout(width,height,physics_only?3:settings.dmd_position,settings.dmd_size,settings.zoom,settings.aspect,smooth_motion?smooth_focus[0]+7:float(position[0]+7),smooth_motion?smooth_focus[1]-smooth_scroll+7:float(position[1]-scroll+7),float(target_height));
       if(settings.dmd_position==3){layout.dmd.x=(width-layout.dmd.w)*settings.overlay_x;layout.dmd.y=(height-layout.dmd.h)*settings.overlay_y;}
       SDL_SetTextureScaleMode(target.get(),settings.smooth?SDL_SCALEMODE_LINEAR:SDL_SCALEMODE_NEAREST);
       const SDL_Rect clip{int(layout.viewport.x),int(layout.viewport.y),int(layout.viewport.w),int(layout.viewport.h)};

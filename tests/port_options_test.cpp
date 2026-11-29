@@ -141,5 +141,11 @@ int main() {
     PortOptions persisted;persisted.load(true);key(persisted,SDLK_ESCAPE);choose(persisted,PortOptions::SmoothMotion);choose(persisted,PortOptions::Apply,SDLK_RETURN);
     PortOptions loaded;loaded.load(true);assert(loaded.settings.smooth_motion);
   }
+  {
+    PortOptions options;options.load(false);assert(options.settings.original_camera);
+    key(options,SDLK_ESCAPE);choose(options,PortOptions::View);assert(!options.settings.original_camera);
+    PortOptions persisted;persisted.load(true);key(persisted,SDLK_ESCAPE);choose(persisted,PortOptions::View);choose(persisted,PortOptions::Apply,SDLK_RETURN);
+    PortOptions loaded;loaded.load(true);assert(!loaded.settings.original_camera);
+  }
   SDL_Quit();std::filesystem::remove_all(root);
 }

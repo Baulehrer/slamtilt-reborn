@@ -11,6 +11,8 @@
 #include "core/sha256.h"
 #include "core/retail_music_start.h"
 #include "renderer/ball_display.h"
+#include "renderer/pirate_camera.h"
+#include "renderer/pirate_scene.h"
 #include "renderer/display_layout.h"
 #include "renderer/presentation.h"
 #include "frontend/port_options.h"
@@ -149,7 +151,10 @@ int main(int argc,char** argv){
   Owner<SDL_Texture,SDL_DestroyTexture> scene(presenting?SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,320,600):nullptr,SDL_DestroyTexture);
   if(presenting)check(bool(scene));
   // Smooth motion renders the scene 4x supersampled so the ball can sit between original pixels.
-  int scene_scale=1;
+  int scene_scale=1,scene_height=600;
+  // Retail409350 is shared by all four tables; the port drives it like the Pirate frontend
+  // (presentation only, fed with the previous rendered projected ball rows).
+  slam::PirateCamera camera;std::vector<slam::PirateCamera::Ball> camera_balls;
   std::unique_ptr<slam::UiSkin> pause_skin;
   auto texture=[&](int w,int h){Owner<SDL_Texture,SDL_DestroyTexture> t(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,w,h),SDL_DestroyTexture);check(bool(t));check(SDL_SetTextureBlendMode(t.get(),SDL_BLENDMODE_BLEND));return t;};
   auto background=texture(320,600);check(SDL_UpdateTexture(background.get(),nullptr,image.rgba.data(),1280));
@@ -279,7 +284,7 @@ int main(int argc,char** argv){
    for(unsigned i=0;i<steps;++i){
     if(const auto it=inputs.find(tick);it!=inputs.end())for(const auto&event:it->second)key(event);
     if(const auto it=shots.find(tick);it!=shots.end())diagnostic(it->second);
-    m.invoke(0x405234,(tick+1)*5);++tick;
+    m.invoke(0x405234,(tick+1)*5);++tick;if(presenting)camera.step(m.rd(0x46c6ac,4),camera_balls);
     if(tick%4==0){m.invoke(0x408da8);m.invoke(0x408674);}
     if(!trace.empty()){states.push_back(state());if(table=="demon"){clock_states.push_back(clock_sample());mode_aux_states.push_back(mode_aux_sample());video_states.push_back(video_sample());variant_states.push_back(variant_sample());}if(table=="space")weapon_states.push_back(weapon_sample());ball_pools.push_back(memory_hash(0x46c15c,800));aux_states.push_back(memory_hash(0x466b6c,256));globals.push_back(sample());poses_trace.push_back(pose_sample());lifecycle.push_back(life_sample());scores.push_back(memory_hash(m.rd(0x46c498,4),50));lamp_states.push_back(lamp_sample());if(table=="demon"||(!diagnostics.empty()&&table=="space"))raw_states.push_back(memory_hash(table=="demon"?0x46d400:0x46e970,table=="demon"?0x400:0x600));}
    }
@@ -293,20 +298,27 @@ int main(int argc,char** argv){
    const auto render_started=profiling?SDL_GetTicksNS():0;
    if(profiling)post_step_ns+=render_started-simulation_finished;
    const bool smooth_motion=presenting&&!frames&&options.settings.smooth_motion;
-   if(presenting&&(smooth_motion?4:1)!=scene_scale){scene_scale=smooth_motion?4:1;scene.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,320*scene_scale,600*scene_scale));check(bool(scene));
+   const bool whole_table=slam::cabinet_dmd_enabled()||!options.settings.original_camera;
+   if(presenting&&((smooth_motion?4:1)!=scene_scale||(whole_table?600:400)!=scene_height)){scene_scale=smooth_motion?4:1;scene_height=whole_table?600:400;scene.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,320*scene_scale,scene_height*scene_scale));check(bool(scene));
     // Sprites keep hard original pixels in the supersampled scene; the default stays untouched.
     const auto mode=smooth_motion?SDL_SCALEMODE_NEAREST:SDL_SCALEMODE_LINEAR;check(SDL_SetTextureScaleMode(background.get(),mode));check(SDL_SetTextureScaleMode(ball_texture.get(),mode));
     for(auto&t:lamp_textures)check(SDL_SetTextureScaleMode(t.get(),mode));for(auto&t:flipper_textures)check(SDL_SetTextureScaleMode(t.get(),mode));}
    if(presenting){check(SDL_SetRenderTarget(renderer.get(),scene.get()));check(SDL_SetRenderScale(renderer.get(),float(scene_scale),float(scene_scale)));}
-   const float field_y=presenting?0.f:80.f;
-   check(SDL_SetRenderDrawColor(renderer.get(),0,0,0,255));check(SDL_RenderClear(renderer.get()));const SDL_FRect field{0,field_y,320,600};check(SDL_RenderTexture(renderer.get(),background.get(),nullptr,&field));
+   // Original scene origin: camera scroll plus nudge (0x46c5f4 horizontal pixels, 0x46c4a4 vertical fixed).
+   const int scroll=whole_table?0:camera.scroll(unsigned(accumulator/1000000)%5);
+   const std::int32_t nudge_x=std::int32_t(m.rd(0x46c5f4,4)),nudge_y=std::int32_t(m.rd(0x46c4a4,4));
+   const auto origin=slam::pirate_scene_origin(scroll,nudge_x,nudge_y);
+   const int nudge_pixels=nudge_y/65536-(nudge_y<0&&nudge_y%65536!=0);
+   const float field_x=presenting?float(origin[0]):0.f;
+   const float field_y=!presenting?80.f:smooth_motion?-std::clamp((whole_table?0.f:camera.scroll_smooth(accumulator))+float(nudge_pixels),0.f,208.f):float(origin[1]);
+   check(SDL_SetRenderDrawColor(renderer.get(),0,0,0,255));check(SDL_RenderClear(renderer.get()));const SDL_FRect field{field_x,field_y,320,600};check(SDL_RenderTexture(renderer.get(),background.get(),nullptr,&field));
    for(unsigned i=0;i<lamps.size();++i){const auto&l=lamps[i];const auto frame=l.frame(m.image);
     if(uploaded_lamp_frames[i]!=int(frame)){
      const auto&rgba=l.rgba.at(frame);
      check(SDL_UpdateTexture(lamp_textures[i].get(),nullptr,rgba.data(),l.width*4));
      uploaded_lamp_frames[i]=int(frame);++lamp_texture_uploads;
-    }const SDL_FRect d{float(l.x),float(l.y)+field_y,float(l.width),float(l.height)};check(SDL_RenderTexture(renderer.get(),lamp_textures[i].get(),nullptr,&d));}
-   for(unsigned i=0;i<sprites.size();++i){const auto&s=sprites[i];const auto pose=m.rd(pose_addresses[i],2);const auto rgba=slam::compose_table_flipper(flipper_profiles[i],s,s.frame(pose),image,m.image,m.dat);check(SDL_UpdateTexture(flipper_textures[i].get(),nullptr,rgba.data(),s.width*4));const SDL_FRect d{float(s.x),float(s.y)+field_y,float(s.width),float(s.height)};check(SDL_RenderTexture(renderer.get(),flipper_textures[i].get(),nullptr,&d));}
+    }const SDL_FRect d{float(l.x)+field_x,float(l.y)+field_y,float(l.width),float(l.height)};check(SDL_RenderTexture(renderer.get(),lamp_textures[i].get(),nullptr,&d));}
+   for(unsigned i=0;i<sprites.size();++i){const auto&s=sprites[i];const auto pose=m.rd(pose_addresses[i],2);const auto rgba=slam::compose_table_flipper(flipper_profiles[i],s,s.frame(pose),image,m.image,m.dat);check(SDL_UpdateTexture(flipper_textures[i].get(),nullptr,rgba.data(),s.width*4));const SDL_FRect d{float(s.x)+field_x,float(s.y)+field_y,float(s.width),float(s.height)};check(SDL_RenderTexture(renderer.get(),flipper_textures[i].get(),nullptr,&d));}
    const auto ball_count=m.rd(0x46c67c,4);if(ball_count>8)throw std::runtime_error("Invalid original ball count");
    visible_balls.clear();
    for(unsigned ball_index=0;ball_index<ball_count;++ball_index){
@@ -314,14 +326,15 @@ int main(int argc,char** argv){
     visible_balls.push_back({b,slam::ball_display_position(std::int32_t(m.rd(b,4)),std::int32_t(m.rd(b+4,4)),std::int32_t(m.rd(b+8,4)),std::int32_t(m.rd(b+12,4)),frames?0:unsigned(accumulator/1000000))});
    }
    std::stable_sort(visible_balls.begin(),visible_balls.end(),[](const auto&a,const auto&b){return a.second[1]<b.second[1];});
+   camera_balls.clear();for(const auto&shown:visible_balls)camera_balls.push_back({shown.second[1],unsigned(m.rd(shown.first+0x58,2))});
    for(const auto& shown:visible_balls){
    const auto b=shown.first;const auto& point=shown.second;
    if(m.rd(b+88,2)!=65535&&point[0]>=0&&point[0]<=303&&point[1]>=0&&point[1]<600){
     auto mask=outline;const auto bitmap=m.rd(b+84,4);if(bitmap>=0x1100000)mask=slam::windows_ball_occlusion(mask,m.dat,bitmap-0x1100000,point[0],point[1]);
     const auto&pixels=pixel_bank[unsigned(point[1])/8];std::array<std::uint8_t,960>rgba{};
     for(unsigned i=0;i<240;++i){for(unsigned c=0;c<3;++c)rgba[i*4+c]=image.palette_rgba[pixels[i]*4+c];rgba[i*4+3]=255-mask.preserve_background[i];}
-    check(SDL_UpdateTexture(ball_texture.get(),nullptr,rgba.data(),64));SDL_FRect d{float(point[0]),float(point[1])+field_y,16,15};
-    if(smooth_motion){const auto f=slam::ball_display_position_smooth(std::int32_t(m.rd(b,4)),std::int32_t(m.rd(b+4,4)),std::int32_t(m.rd(b+8,4)),std::int32_t(m.rd(b+12,4)),accumulator);d.x=f[0];d.y=f[1]+field_y;}
+    check(SDL_UpdateTexture(ball_texture.get(),nullptr,rgba.data(),64));SDL_FRect d{float(point[0])+field_x,float(point[1])+field_y,16,15};
+    if(smooth_motion){const auto f=slam::ball_display_position_smooth(std::int32_t(m.rd(b,4)),std::int32_t(m.rd(b+4,4)),std::int32_t(m.rd(b+8,4)),std::int32_t(m.rd(b+12,4)),accumulator);d.x=f[0]+field_x;d.y=f[1]+field_y;}
     check(SDL_RenderTexture(renderer.get(),ball_texture.get(),nullptr,&d));
    }
    }
@@ -337,7 +350,7 @@ int main(int argc,char** argv){
     int width=0,height=0;check(SDL_GetRenderOutputSize(renderer.get(),&width,&height));check(SDL_SetRenderDrawColor(renderer.get(),8,12,20,255));check(SDL_RenderClear(renderer.get()));
     const auto b=m.rd(0x454b68,4);float bx=float(std::int32_t(m.rd(b,4)))/65536+8,by=float(std::int32_t(m.rd(b+4,4)))/65536+7;
     if(smooth_motion){const auto f=slam::ball_display_position_smooth(std::int32_t(m.rd(b,4)),std::int32_t(m.rd(b+4,4)),std::int32_t(m.rd(b+8,4)),std::int32_t(m.rd(b+12,4)),accumulator);bx=f[0]+15;by=f[1]+14;}
-    auto layout=slam::display_layout(width,height,settings.dmd_position,settings.dmd_size,settings.zoom,settings.aspect,bx,by,600);
+    auto layout=slam::display_layout(width,height,settings.dmd_position,settings.dmd_size,settings.zoom,settings.aspect,bx+field_x,by+field_y,float(scene_height));
     if(settings.dmd_position==3){layout.dmd.x=(width-layout.dmd.w)*settings.overlay_x;layout.dmd.y=(height-layout.dmd.h)*settings.overlay_y;}
     check(SDL_SetTextureScaleMode(scene.get(),settings.smooth?SDL_SCALEMODE_LINEAR:SDL_SCALEMODE_NEAREST));const SDL_Rect clip{int(layout.viewport.x),int(layout.viewport.y),int(layout.viewport.w),int(layout.viewport.h)};
     check(SDL_SetRenderClipRect(renderer.get(),&clip));presentation.draw(scene.get(),layout.table,settings.visual,false,float(scene_scale));check(SDL_SetRenderClipRect(renderer.get(),nullptr));cabinet_dmd.draw(dmd.data());if(!slam::cabinet_dmd_enabled())presentation.draw(dmd_texture.get(),layout.dmd,settings.visual,true);if(!options.open)slam::draw_gamepad_pull(renderer.get(),gamepad,height);options.draw(renderer.get(),width,height);

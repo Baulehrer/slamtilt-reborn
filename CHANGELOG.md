@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Smooth motion** now also covers the camera of The Pirate: the table scrolls between the original pixels instead of in whole-pixel steps. With the option off, the picture is unchanged.
+
 ## 1.7 — 2026-11-29
 
 - **Smooth motion** (Options → Display, off by default): on high-refresh displays (120 Hz and more) the ball moves between the original pixels. The table is drawn four times supersampled, the ball position uses the exact time between two 5 ms physics steps, and the zoom camera follows it smoothly. Physics, highscores and replays are unchanged; with the option off, the picture is identical to 1.6. CRT scanlines stay one per original row.

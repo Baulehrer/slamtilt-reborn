@@ -383,6 +383,8 @@ int run_pirate_play(int argc,char**argv) {
       // not a new physics center on every5ms tick. Its state stays outside the
       // verified gameplay machine, whose integer fixtures omit render writes.
       const int scroll=slam::cabinet_dmd_enabled()?0:camera.scroll(unsigned(accumulator/1000000)%5);
+      const bool smooth_motion=!frames&&options.settings.smooth_motion;
+      const float smooth_scroll=slam::cabinet_dmd_enabled()?0.f:camera.scroll_smooth(accumulator%5000000);
       camera_balls.clear();
       for(const auto& shown:balls)camera_balls.push_back({shown.second[1],unsigned(value(shown.first,0x58))&0xffff});
       const auto nudge=session.nudge_state();
@@ -391,7 +393,6 @@ int run_pirate_play(int argc,char**argv) {
       if(!trace_path.empty())for(const auto& b:camera_balls)camera_inputs.push_back({b.y,b.state});
       if(!trace_path.empty())scene_origins.push_back({{"tick",session.ticks()},{"camera_scroll",scroll},
         {"horizontal_pixels",std::int32_t(nudge[9])},{"vertical_fixed",std::int32_t(nudge[7])},{"origin",origin},{"camera_state",camera.state()},{"projected_balls",camera_inputs}});
-      const bool smooth_motion=!frames&&options.settings.smooth_motion;
       if((smooth_motion?4:1)!=scene_scale){scene_scale=smooth_motion?4:1;target.reset(texture(renderer.get(),320*scene_scale,target_height*scene_scale,true));
         // Sprites keep hard original pixels in the supersampled scene; the default stays untouched.
         const auto mode=smooth_motion?SDL_SCALEMODE_NEAREST:SDL_SCALEMODE_LINEAR;
@@ -399,12 +400,16 @@ int run_pirate_play(int argc,char**argv) {
         for(auto& t:flipper_textures)SDL_SetTextureScaleMode(t.get(),mode);for(auto& t:lamp_textures)SDL_SetTextureScaleMode(t.get(),mode);}
       SDL_SetRenderTarget(renderer.get(),target.get());SDL_SetRenderScale(renderer.get(),float(scene_scale),float(scene_scale));
       SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);SDL_RenderClear(renderer.get());
-      const SDL_FRect table_destination{float(origin[0]),float(origin[1]),320,600};
+      // Same clamp as pirate_scene_origin, on the unrounded camera position.
+      const std::int32_t nudge_y=std::int32_t(nudge[7]);
+      const int nudge_pixels=nudge_y/65536-(nudge_y<0&&nudge_y%65536!=0);
+      const float view_y=smooth_motion?-std::clamp(smooth_scroll+float(nudge_pixels),0.f,208.f):float(origin[1]);
+      const SDL_FRect table_destination{float(origin[0]),view_y,320,600};
       SDL_RenderTexture(renderer.get(),table.get(),nullptr,&table_destination);
       for(std::size_t i=0;i<lamps.size();++i){
         const auto& lamp=lamps[i];const auto frame=lamp.frame(session.executable_image());const auto& pixels=lamp.rgba[frame];
         if(uploaded_lamps[i]!=int(frame)){upload(lamp_textures[i].get(),pixels.data(),lamp.width*4);uploaded_lamps[i]=int(frame);}
-        const SDL_FRect destination{float(lamp.x+origin[0]),float(lamp.y+origin[1]),float(lamp.width),float(lamp.height)};
+        const SDL_FRect destination{float(lamp.x+origin[0]),float(lamp.y)+view_y,float(lamp.width),float(lamp.height)};
         SDL_RenderTexture(renderer.get(),lamp_textures[i].get(),nullptr,&destination);
       }
       const auto poses=session.poses();
@@ -413,7 +418,7 @@ int run_pirate_play(int argc,char**argv) {
         const auto pixels=lamps.empty()?sprite.rgba.at(sprite.frame(poses[i])):
           compose_table_flipper(flipper_profiles[i],sprite,sprite.frame(poses[i]),image,session.executable_image(),session.table_data());
         if(uploaded_flippers[i]!=pixels){upload(flipper_textures[i].get(),pixels.data(),sprite.width*4);uploaded_flippers[i]=pixels;}
-        const SDL_FRect destination{float(sprite.x+origin[0]),float(sprite.y+origin[1]),float(sprite.width),float(sprite.height)};
+        const SDL_FRect destination{float(sprite.x+origin[0]),float(sprite.y)+view_y,float(sprite.width),float(sprite.height)};
         SDL_RenderTexture(renderer.get(),flipper_textures[i].get(),nullptr,&destination);
       }
       for(const auto& displayed:balls){
@@ -430,7 +435,7 @@ int run_pirate_play(int argc,char**argv) {
         }
         upload(ball_texture.get(),rgba.data(),16*4);
         SDL_FRect destination{float(point[0]+origin[0]),float(point[1]+origin[1]),16,15};
-        if(smooth_motion){const auto f=ball_display_position_smooth(value(state,0),value(state,4),value(state,8),value(state,12),accumulator%5000000);destination.x=f[0]+origin[0];destination.y=f[1]+origin[1];}
+        if(smooth_motion){const auto f=ball_display_position_smooth(value(state,0),value(state,4),value(state,8),value(state,12),accumulator%5000000);destination.x=f[0]+origin[0];destination.y=f[1]+view_y;}
         SDL_RenderTexture(renderer.get(),ball_texture.get(),nullptr,&destination);
       }
       SDL_SetRenderTarget(renderer.get(),nullptr);SDL_SetRenderScale(renderer.get(),1,1);
@@ -449,7 +454,7 @@ int run_pirate_play(int argc,char**argv) {
       }
       int width=0,height=0;SDL_GetRenderOutputSize(renderer.get(),&width,&height);
       SDL_SetRenderDrawColor(renderer.get(),8,12,20,255);SDL_RenderClear(renderer.get());
-      auto layout=display_layout(width,height,physics_only?3:settings.dmd_position,settings.dmd_size,settings.zoom,settings.aspect,smooth_motion?smooth_focus[0]+7:float(position[0]+7),smooth_motion?smooth_focus[1]-scroll+7:float(position[1]-scroll+7),slam::cabinet_dmd_enabled()?600.f:400.f);
+      auto layout=display_layout(width,height,physics_only?3:settings.dmd_position,settings.dmd_size,settings.zoom,settings.aspect,smooth_motion?smooth_focus[0]+7:float(position[0]+7),smooth_motion?smooth_focus[1]-smooth_scroll+7:float(position[1]-scroll+7),slam::cabinet_dmd_enabled()?600.f:400.f);
       if(settings.dmd_position==3){layout.dmd.x=(width-layout.dmd.w)*settings.overlay_x;layout.dmd.y=(height-layout.dmd.h)*settings.overlay_y;}
       SDL_SetTextureScaleMode(target.get(),settings.smooth?SDL_SCALEMODE_LINEAR:SDL_SCALEMODE_NEAREST);
       const SDL_Rect clip{int(layout.viewport.x),int(layout.viewport.y),int(layout.viewport.w),int(layout.viewport.h)};

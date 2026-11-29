@@ -1,5 +1,8 @@
 #include "assets/mean_import.h"
 #include "import/import_media.h"
+#include "import/media.h"
+#include "core/sha256.h"
+#include <nlohmann/json.hpp>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -24,6 +27,14 @@ int main(int argc,char** argv) {
                    "       slamimport --check DATA_DIRECTORY [--profile FILE]\n"
                    "Native DAT-only import; optional legacy EXE mode. No Python or emulator.\n";
         return 0;
+      }
+      if(option=="--scan") {
+        // slamimport --scan PATH... : list candidate files found in the selection (read-only).
+        std::vector<fs::path> selection;for(++i;i<argc;++i)selection.emplace_back(argv[i]);
+        const auto scan=slam::media::scan(selection);
+        nlohmann::json j{{"opened",scan.opened},{"problems",scan.problems},{"files",nlohmann::json::array()}};
+        for(const auto& f:scan.files)j["files"].push_back({{"path",f.path},{"size",f.data.size()},{"sha256",slam::sha256(f.data)}});
+        std::cout<<j.dump(2)<<"\n";return 0;
       }
       if(option=="--media") {
         // slamimport --media NEW_DATA_PARENT PATH... : any supported original medium.

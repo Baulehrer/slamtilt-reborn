@@ -6,7 +6,7 @@ The four classic Slam Tilt pinball tables, running the original game code, on to
 
 You need your own original game files. The downloads contain none.
 
-![Main menu](docs/screenshots/main-menu.png)
+![Main menu: choose one of the four tables](docs/screenshots/main-menu.png)
 
 ## Download
 
@@ -40,7 +40,10 @@ Start the game and choose **Import** (or press **F2**). Select your CD image, an
 | Enter | Launch ball |
 | Alt / Space | Nudge |
 | F1 | New game |
-| Esc | Options |
+| Esc | Options (in a table) |
+| F10 | Back to the main menu |
+
+In the main menu: arrow keys select a table, **Enter** starts it, **O** opens the options, **F2** imports your files.
 
 Gamepads work in the menu and on all tables. [Controller guide](docs/controllers.md)
 
@@ -50,7 +53,11 @@ Gamepads work in the menu and on all tables. [Controller guide](docs/controllers
 | **Ace of Space** | **Night of the Demon** |
 | ![Ace of Space](docs/screenshots/ace-of-space.png) | ![Night of the Demon](docs/screenshots/night-of-the-demon.png) |
 
-![Options](docs/screenshots/options-menu.png)
+## Options
+
+Display, visual effects, DMD, audio, controls and general settings – changes show immediately; **Apply** saves them, **Cancel** restores the previous settings.
+
+![Options menu](docs/screenshots/options-menu.png)
 
 ## What's new in 1.6
 

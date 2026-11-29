@@ -48,4 +48,4 @@ Bluetooth or a Batocera board-image acceptance. Those hardware checks remain ope
 Local artifacts: `build/controller-acceptance/report.json`,
 `build/native/gamepad-input.json`, `build/arm64-controller-candidate/acceptance.json`.
 
-![Native Controls options with pad bindings](screenshots/controller-options.png)
+![Controls options with keyboard and pad bindings](screenshots/controller-options.png)

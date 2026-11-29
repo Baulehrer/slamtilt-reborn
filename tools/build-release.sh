@@ -25,7 +25,7 @@ uid=$(id -u):$(id -g)
 [ ! -e "$assets" ] || { echo "$assets exists; remove it to rebuild" >&2; exit 1; }
 [ -f "releases/v$version/RELEASE-NOTES.md" ] || { echo "Missing releases/v$version/RELEASE-NOTES.md" >&2; exit 1; }
 grep -q "^## $version " CHANGELOG.md || { echo "CHANGELOG.md has no '## $version' entry" >&2; exit 1; }
-sed -i "s/\"ProductVersion\" \"[0-9.]*\"/\"ProductVersion\" \"$version\"/; s/\"DisplayVersion\" \"[0-9.]*\"/\"DisplayVersion\" \"$version\"/" packaging/windows/installer.nsi
+sed -i "s/\"ProductVersion\" \"[0-9.]*\"/\"ProductVersion\" \"$version\"/; s/\"DisplayVersion\" \"[0-9.]*\"/\"DisplayVersion\" \"$version\"/; s/^VIProductVersion \"[0-9.]*\"/VIProductVersion \"$full.0\"/; s/\"FileVersion\" \"[0-9.]*\"/\"FileVersion\" \"$full.0\"/" packaging/windows/installer.nsi
 mkdir -p "$assets" build/linux-release
 echo "== Slamtilt Reborn $version"
 

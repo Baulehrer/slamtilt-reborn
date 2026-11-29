@@ -1,4 +1,5 @@
 #include "assets/mean_import.h"
+#include "import/import_media.h"
 #include "assets/windows_table.h"
 #include "physics/pirate_session.h"
 #include <emscripten.h>
@@ -25,17 +26,32 @@ EMSCRIPTEN_KEEPALIVE void web_storage(){EM_ASM({
 });}
 EMSCRIPTEN_KEEPALIVE int web_restore(){try{std::ifstream f("/user/data.json");if(!f)return 0;nlohmann::json j;f>>j;root=j.at("root");source=j.at("source");return 1;}catch(...){return 0;}}
 EMSCRIPTEN_KEEPALIVE int web_has_table(int id){return id>=0&&id<4&&fs::exists(fs::path(root)/ids[id]/dat_name(id));}
+// Imports whatever the player selected (DATs, ADFs, CD images, archives) from
+// /input. Returns 0 when at least one table was imported; the plain-language
+// report is available through web_error() either way.
 EMSCRIPTEN_KEEPALIVE int web_import(){try{
- error.clear();const auto destination="/user/import-"+std::to_string(static_cast<unsigned long long>(emscripten_get_now()*1000));bool amiga=false;
- for(const auto&e:fs::directory_iterator("/input")){auto s=e.path().extension().string();for(auto&c:s)c=char(std::tolower(static_cast<unsigned char>(c)));amiga|=s==".adf";}
- if(amiga){slam::import_amiga_adfs("/input",destination,"/meta","/meta/mean-data.sha256");source="amiga";}
- else{
-  unsigned count=0;fs::create_directories(destination);
-  try{for(int i=0;i<4;++i)if(fs::exists(fs::path("/input")/dat_name(i))){if(i==0)slam::import_mean({},"/input",fs::path(destination)/ids[i],"/meta/mean-demo-startup.json","/meta/mean-data.sha256");else slam::import_retail({},"/input",fs::path(destination)/ids[i],fs::path("/meta")/(std::string(ids[i])+"-retail-startup.json"));++count;}if(!count)throw std::runtime_error("Select MAIN.DAT and at least one table DAT, or all five supported Amiga ADFs.");}
-  catch(...){fs::remove_all(destination);throw;}
-  source="windows";
+ error.clear();const auto destination=fs::path("/user/import-"+std::to_string(static_cast<unsigned long long>(emscripten_get_now()*1000)));
+ slam::media::ImportPaths paths;paths.prefs=destination/"staging";paths.mean_recipe="/meta/mean-demo-startup.json";
+ paths.mean_profile="/meta/mean-data.sha256";paths.amiga_metadata="/meta";
+ for(int i=1;i<4;++i)paths.retail_recipes[std::size_t(i-1)]=fs::path("/meta")/(std::string(ids[i])+"-retail-startup.json");
+ const auto report=slam::media::import_media({"/input"},paths);
+ std::string imported_source;unsigned count=0;
+ for(const auto&r:report.tables){
+  if(r.state!=slam::media::TableState::Imported)continue;
+  int i=0;while(i<4&&r.table!=ids[i])++i;
+  if(i==4||fs::exists(destination/ids[i]))continue;
+  fs::rename(r.data,destination/ids[i]);++count;
+  if(imported_source.empty()||r.source=="amiga")imported_source=r.source;
  }
- root=destination;std::ofstream("/user/data.json")<<nlohmann::json{{"root",root},{"source",source}}.dump();return 0;
+ fs::remove_all(destination/"staging");
+ for(const auto&r:report.tables)if(!r.detail.empty()){error=r.detail;break;}
+ if(error.empty()&&!report.problems.empty())error=report.problems.front();
+ if(!count){fs::remove_all(destination);if(error.empty())error="No Slam Tilt game files were found.";return 1;}
+ // Keep earlier imported tables that this selection did not contain.
+ if(!root.empty())
+  for(int i=0;i<4;++i)if(!fs::exists(destination/ids[i])&&fs::exists(fs::path(root)/ids[i]))fs::rename(fs::path(root)/ids[i],destination/ids[i]);
+ root=destination.string();source=imported_source=="amiga"?"amiga":"windows";
+ std::ofstream("/user/data.json")<<nlohmann::json{{"root",root},{"source",source}}.dump();return 0;
  }catch(const std::exception&e){error=e.what();return 1;}}
 EMSCRIPTEN_KEEPALIVE const std::uint8_t* web_preview(int id){try{if(!web_has_table(id))return nullptr;preview=slam::load_windows_table(fs::path(root)/ids[id]/dat_name(id)).rgba;return preview.data();}catch(...){return nullptr;}}
 EMSCRIPTEN_KEEPALIVE int web_step_probe(unsigned steps){try{

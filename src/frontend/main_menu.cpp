@@ -225,7 +225,12 @@ int main(int argc, char **argv) {
           tables[std::size_t(i)].set_location(r.source == "amiga" ? slam::AssetSource::AmigaAdf : slam::AssetSource::WindowsDat,
                                               r.data, r.prepared);
       }
-      std::set<std::string> notes;
+      std::set<std::string> notes, versions;
+      std::string found;
+      for (const auto &r : report.tables)
+        if (r.state == slam::media::TableState::Imported && versions.insert(r.version).second)
+          found += (found.empty() ? "Found: " : ", ") + r.version;
+      if (!found.empty()) last_import.notes.push_back(found);
       for (const auto &r : report.tables)
         if (!r.detail.empty() && notes.insert(r.detail).second) last_import.notes.push_back(r.detail);
       for (const auto &p : report.problems) last_import.notes.push_back(p);

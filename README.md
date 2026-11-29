@@ -2,7 +2,7 @@
 
 **Mean Machines · The Pirate · Ace of Space · Night of the Demon**
 
-The four classic Slam Tilt pinball tables, running the original game code, on today's computers. With a new demo-style menu, highscores, options and controller support.
+The four classic Slam Tilt pinball tables, running the original game code, on today's computers. With a menu in the spirit of the original, highscores, options and controller support.
 
 You need your own original game files. The downloads contain none.
 
@@ -10,7 +10,7 @@ You need your own original game files. The downloads contain none.
 
 ## Download
 
-[Version 1.5 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.5)
+[Version 1.6 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.6)
 
 | Download | How to start |
 | --- | --- |
@@ -25,12 +25,12 @@ Windows may warn because the files are not signed.
 
 ## Your game files
 
-Start the game and choose **Import Data** (or press **F2**).
+Start the game and choose **Import** (or press **F2**). Select your CD image, an archive, the disk images or a folder – or drop them onto the window. The import tells you for every table whether it worked.
 
-- **PC version:** the `DAT` folder with `MAIN.DAT` and the table files (`MEAN.DAT`, `PIRATE.DAT`, `SPACE.DAT`, `DEMON.DAT`).
-- **Amiga version:** the five disk images (ADF) of the retail release v1.224. [Supported disks](docs/amiga-adf-import.md)
+- **PC version:** the game CD or a CD image (ISO, BIN/CUE), an archive (ZIP, 7z, RAR), or simply `MAIN.DAT` and the table files.
+- **Amiga version (v1.224):** the five game disks as ADF or DMS (also inside a ZIP), or a WHDLoad / hard-disk install.
 
-Your files stay on your computer.
+[Supported releases](docs/supported-media.md). Your files stay on your computer.
 
 ## Controls
 
@@ -52,11 +52,9 @@ Gamepads work in the menu and on all tables. [Controller guide](docs/controllers
 
 ![Options](docs/screenshots/options-menu.png)
 
-## What's new in 1.5
+## What's new in 1.6
 
-- New name and a new main menu in classic Amiga demo style.
-- Mean Machines now also runs the original game code, including the car race minigame.
-- Highscore hall, table info, attract mode, English and German menus.
-- Many fixes and faster rendering.
+- A new main menu and options screen in the spirit of the original Slam Tilt menu.
+- A new import assistant: CD images, archives, DMS, WHDLoad installs and many more Amiga disk versions – with clear feedback per table.
 
 [Full changelog](CHANGELOG.md) · [Build from source](docs/building.md)

@@ -15,6 +15,9 @@ root = Path(__file__).resolve().parents[2]
 notices = [
     ('Emscripten', root / 'packaging/web/licenses/emscripten.txt'),
     ('ancient', root / 'LICENSES/ancient-BSD-2-Clause.txt'),
+    ('libarchive', root / 'LICENSES/libarchive-BSD-2-Clause.txt'),
+    ('xz / liblzma', root / 'LICENSES/xz-liblzma.txt'),
+    ('zlib', root / 'LICENSES/zlib.txt'),
     ('SDL3', root / 'build/arm64-release/sources/SDL3-3.4.18/LICENSE.txt'),
     ('libxmp', root / 'build/libxmp/docs/COPYING'),
     ('Inter', root / 'assets/fonts/OFL.txt'),

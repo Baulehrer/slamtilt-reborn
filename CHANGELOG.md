@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (1.6)
+
+- **New main menu in the spirit of the original Slam Tilt menu:** chrome logo, four gold table buttons with live table previews on a steel plate, a PC/Amiga badge per table and a button row for highscores, options, import, help, credits and quit. The 1.5 demo-style menu and the MENU.DAT-based classic menu are retired.
+- **Options in the same style:** steel plate, gold tabs, sliders and buttons. All settings are unchanged.
+- **New import assistant:** it explains which files are needed, accepts files, folders or drag and drop, and reports per table and per source (PC/Amiga) whether the import worked, with a plain reason when it did not.
+- **Many more original media:** Windows CD images (ISO, BIN/CUE, including the German/EU CD whose files sit inside its setup program), ZIP/7z/RAR archives and demos; Amiga v1.224 disk sets in any order and naming (TOSEC, BTTR, DLM and its variants, 68040 fix, Delirium, HD Ninja), DMS disk images, ZIPs of ADFs, and WHDLoad/hard-disk installs (LHA, ZIP), including packed game programs. A known bad TOSEC disk 4 is named in the report. See [supported media](docs/supported-media.md).
+- Import works per table: a damaged file never replaces existing data; intact tables are still imported.
+- Release packages include static libarchive, liblzma and zlib for the archive formats.
+
 ## 1.5 — 2026-11-28
 
 - New name: **Slamtilt Reborn**.

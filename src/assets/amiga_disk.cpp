@@ -134,6 +134,20 @@ class Disk {
 };
 }
 
+AmigaFiles merge_disks(std::map<unsigned,AmigaFiles>& disks);
+unsigned amiga_adf_slot(const std::vector<std::uint8_t>& image) {
+  if(image.size()!=901120)throw std::runtime_error("Expected standard 880 KiB ADF");
+  Disk disk(image);return disk.slot();
+}
+AmigaFiles read_amiga_adf_set(const std::vector<std::vector<std::uint8_t>>& images) {
+  std::map<unsigned,AmigaFiles> disks;
+  for(const auto& bytes:images) {
+    if(bytes.size()!=901120)throw std::runtime_error("Expected standard 880 KiB ADF");
+    Disk disk(bytes);const auto slot=disk.slot();
+    if(!disks.emplace(slot,disk.files()).second)throw std::runtime_error("Ambiguous ADF set: duplicate disk "+std::to_string(slot));
+  }
+  return merge_disks(disks);
+}
 AmigaFiles read_amiga_adf_set(const std::filesystem::path& folder) {
   if(!std::filesystem::is_directory(folder))throw std::runtime_error("Choose a folder containing five Slam Tilt ADFs");
   std::map<unsigned,AmigaFiles> disks;
@@ -142,6 +156,9 @@ AmigaFiles read_amiga_adf_set(const std::filesystem::path& folder) {
     const auto bytes=read(entry.path());Disk disk(bytes);const auto slot=disk.slot();
     if(!disks.emplace(slot,disk.files()).second)throw std::runtime_error("Ambiguous ADF set: duplicate disk "+std::to_string(slot));
   }
+  return merge_disks(disks);
+}
+AmigaFiles merge_disks(std::map<unsigned,AmigaFiles>& disks) {
   for(unsigned i=1;i<=5;++i)if(!disks.count(i))throw std::runtime_error("Missing Slam Tilt ADF disk "+std::to_string(i)+" of 5");
   AmigaFiles result;
   for(auto& [slot,files]:disks)for(auto& [name,bytes]:files) {
@@ -160,7 +177,10 @@ AmigaFiles read_amiga_adf_set(const std::filesystem::path& folder) {
 // project's tools/slamdecode.py. Consulted ancient's BSD-2-Clause reference;
 // retain LICENSES/ancient-BSD-2-Clause.txt and docs/amiga-overlays.md attribution.
 std::vector<std::uint8_t> decode_slam(const std::vector<std::uint8_t>& data,std::size_t max_output) {
-  if(data.size()<22||data[0]!='S'||data[1]!='L'||data[2]!='A'||data[3]!='M')throw std::runtime_error("Not a SLAM container");
+  // "SLAM" (game data) and "S404" (StoneCracker 4.10 packed programs) share this format.
+  const bool slam=data.size()>=22&&data[0]=='S'&&data[1]=='L'&&data[2]=='A'&&data[3]=='M';
+  const bool s404=data.size()>=22&&data[0]=='S'&&data[1]=='4'&&data[2]=='0'&&data[3]=='4';
+  if(!slam&&!s404)throw std::runtime_error("Not a SLAM container");
   const auto marker=be32(data,4),size=be32(data,8),packed=be32(data,12);
   if(marker!=0x50||!size||size>max_output)throw std::runtime_error("Unsupported SLAM marker/output size");
   const std::uint64_t end64=12ull+packed;

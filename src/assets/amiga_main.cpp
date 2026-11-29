@@ -1,3 +1,4 @@
+#include "assets/amiga_program.h"
 #include <cmath>
 #include <algorithm>
 #include <cstdint>
@@ -28,8 +29,13 @@ Bytes chip_data(const Bytes& file){
  return data;
 }
 }
-std::vector<std::uint8_t> build_amiga_main_data(const Bytes& executable,const Bytes& matrix){
- const auto source=chip_data(executable);Bytes result(0xf028);
+std::vector<std::uint8_t> build_amiga_main_data(const Bytes& packed_executable,const Bytes& matrix){
+ // Hard-disk releases ship the same program packed (RNC1 or StoneCracker 4.10).
+ const bool rnc=packed_executable.size()>4&&packed_executable[0]=='R'&&packed_executable[1]=='N'&&packed_executable[2]=='C'&&packed_executable[3]==1;
+ const Bytes executable=rnc?unpack_rnc1(packed_executable):packed_executable;
+ auto stone=amiga_program_data_hunk(executable);
+ if(stone&&stone->size()!=27316)throw std::runtime_error("Unsupported Amiga shared graphics revision");
+ const auto source=stone?*stone:chip_data(executable);Bytes result(0xf028);
  // Original hunk0:4108/43c6 bind these hunk1 font tables. The small
  // glyphs are five monochrome rows; large digits have two planes + mask.
  for(unsigned c=0;c<48;++c)for(unsigned y=0;y<5;++y){const auto row=be(source,0x2bce + c*12+y*2,2);for(unsigned x=0;x<8;++x)result[0x91b4 + c*96+y*16+x]=((row>>(14-2*x))&3)?3:0;}

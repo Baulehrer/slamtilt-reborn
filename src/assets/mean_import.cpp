@@ -318,9 +318,11 @@ void import_retail(const fs::path& exe_path,const fs::path& dat,const fs::path& 
 
 bool verify_pirate_data(const fs::path& data,const fs::path& recipe,std::string* error){return verify_retail_data(data,recipe,error);}
 void import_amiga_adfs(const fs::path& folder,const fs::path& output,const fs::path& metadata,const fs::path& mean_profile){
+ import_amiga_files(read_amiga_adf_set(folder),output,metadata,mean_profile);
+}
+void import_amiga_files(AmigaFiles inputs,const fs::path& output,const fs::path& metadata,const fs::path& mean_profile){
  const auto destination=fs::absolute(output);
  if(fs::exists(destination)||fs::is_symlink(destination))throw std::runtime_error("Destination already exists");
- auto inputs=read_amiga_adf_set(folder);
  for(auto& entry:inputs)if(entry.second.size()>=4&&std::equal(entry.second.begin(),entry.second.begin()+4,"SLAM"))entry.second=decode_slam(entry.second,4*1024*1024);
  const auto assets=build_amiga_assets(inputs);
  fs::create_directories(destination.parent_path());Stage stage(destination.parent_path());

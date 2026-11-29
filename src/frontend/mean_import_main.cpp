@@ -1,4 +1,5 @@
 #include "assets/mean_import.h"
+#include "import/import_media.h"
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -23,6 +24,17 @@ int main(int argc,char** argv) {
                    "       slamimport --check DATA_DIRECTORY [--profile FILE]\n"
                    "Native DAT-only import; optional legacy EXE mode. No Python or emulator.\n";
         return 0;
+      }
+      if(option=="--media") {
+        // slamimport --media NEW_DATA_PARENT PATH... : any supported original medium.
+        if(i+2>=argc)throw std::runtime_error("Usage: slamimport --media NEW_DATA_PARENT PATH...");
+        slam::media::ImportPaths paths;paths.prefs=argv[++i];
+        paths.mean_recipe=recipe;paths.mean_profile=profile;paths.amiga_metadata=recipe.parent_path();
+        for(unsigned t=0;t<3;++t)paths.retail_recipes[t]=recipe.parent_path()/(std::string(t==0?"pirate":t==1?"space":"demon")+"-retail-startup.json");
+        std::vector<fs::path> selection;for(++i;i<argc;++i)selection.emplace_back(argv[i]);
+        const auto report=slam::media::import_media(selection,paths);
+        std::cout<<slam::media::report_json(report);
+        return report.imported()?0:1;
       }
       if(option=="--profile"&&i+1<argc)profile=argv[++i];
       else if(option=="--recipe"&&i+1<argc)recipe=argv[++i];

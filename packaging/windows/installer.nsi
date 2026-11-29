@@ -4,7 +4,7 @@ SetCompressor /SOLID lzma
 Name "Slamtilt Reborn"
 VIProductVersion "1.4.0.0"
 VIAddVersionKey "ProductName" "Slamtilt Reborn"
-VIAddVersionKey "ProductVersion" "1.7"
+VIAddVersionKey "ProductVersion" "1.8"
 VIAddVersionKey "FileVersion" "1.4.0.0"
 VIAddVersionKey "FileDescription" "Slamtilt Reborn Installer"
 VIAddVersionKey "LegalCopyright" "Slamtilt Reborn contributors"
@@ -24,7 +24,7 @@ Section "Slamtilt Reborn"
  CreateDirectory "$SMPROGRAMS\Slamtilt Reborn"
  CreateShortCut "$SMPROGRAMS\Slamtilt Reborn\Slamtilt Reborn.lnk" "$INSTDIR\bin\slamtilt.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "DisplayName" "Slamtilt Reborn"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "DisplayVersion" "1.7"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "DisplayVersion" "1.8"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "NoModify" 1
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SlamtiltReborn" "NoRepair" 1

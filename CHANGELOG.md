@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8 — 2026-11-29
 
 - **Same view on all four tables:** Mean Machines, Ace of Space and Night of the Demon now use the original scrolling camera (Retail 409350) and the visible nudge shake, like The Pirate. New option Options → Display → View: "Original camera" (default, 320×400 like the original) or "Whole table" (all 600 rows, the previous behaviour of these three tables), for all four tables.
 - **Smooth motion** now also covers the camera of The Pirate: the table scrolls between the original pixels instead of in whole-pixel steps. With the option off, the picture is unchanged.

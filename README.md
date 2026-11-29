@@ -10,7 +10,7 @@ You need your own original game files. The downloads contain none.
 
 ## Download
 
-[Version 1.7 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.7)
+[Version 1.8 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.8)
 
 | Download | How to start |
 | --- | --- |
@@ -59,8 +59,9 @@ Display, visual effects, DMD, audio, controls and general settings – changes s
 
 ![Options menu](docs/screenshots/options-menu.png)
 
-## What's new in 1.7
+## What's new in 1.8
 
-- **Smooth motion** for 120 Hz and faster displays: the ball glides between the original pixels (Options → Display, off by default). Gameplay is unchanged.
+- **Same view on all four tables:** the original scrolling camera and nudge shake now on every table. Prefer to see the whole table? Options → Display → View → "Whole table".
+- **Smooth motion** (Options → Display) now scrolls the table smoothly too on 120 Hz and faster displays.
 
 [Full changelog](CHANGELOG.md) · [Build from source](docs/building.md)

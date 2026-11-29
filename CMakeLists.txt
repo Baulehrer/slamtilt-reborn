@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(slamtilt_reborn VERSION 1.8.0 LANGUAGES CXX)
+project(slamtilt_reborn VERSION 1.8.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Opt-in release experiments: developer/reference builds keep their defaults.

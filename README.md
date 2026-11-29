@@ -10,7 +10,7 @@ You need your own original game files. The downloads contain none.
 
 ## Download
 
-[Version 1.8 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.8)
+[Version 1.8.1 downloads](https://github.com/Baulehrer/slamtilt-reborn/releases/tag/v1.8.1)
 
 | Download | How to start |
 | --- | --- |
@@ -61,6 +61,7 @@ Display, visual effects, DMD, audio, controls and general settings – changes s
 
 ## What's new in 1.8
 
+- **1.8.1:** fixes a crash in Mean Machines (and possible ones in Night of the Demon and Ace of Space) when certain DMD animations start.
 - **Same view on all four tables:** the original scrolling camera and nudge shake now on every table. Prefer to see the whole table? Options → Display → View → "Whole table".
 - **Smooth motion** (Options → Display) now scrolls the table smoothly too on 120 Hz and faster displays.
 

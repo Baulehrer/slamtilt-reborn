@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 — 2026-11-29
+
+- **Fix: Mean Machines crashed during play** with "Unsupported Pirate call 0x41c82c" as soon as certain DMD animations started. The cause was a gap in the translated original code: display callbacks that the original hands to its display service were never translated. All 60 such callbacks (46 Mean, 8 Night of the Demon, 6 Ace of Space) are now included, so these tables no longer stop at a rarely seen animation.
+
 ## 1.8 — 2026-11-29
 
 - **Same view on all four tables:** Mean Machines, Ace of Space and Night of the Demon now use the original scrolling camera (Retail 409350) and the visible nudge shake, like The Pirate. New option Options → Display → View: "Original camera" (default, 320×400 like the original) or "Whole table" (all 600 rows, the previous behaviour of these three tables), for all four tables.

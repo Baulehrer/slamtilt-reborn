@@ -1,70 +1,83 @@
 #pragma once
-// Minimal two-language string table for the Slamtilt Reborn menu.
-// Strings are upper-case ASCII where they are rendered with the pixel font;
-// the pixel font maps Ä/Ö/Ü/ß written as AE/OE/UE/SS, so no UTF-8 is needed.
+// Two-language string table for the Slamtilt Reborn menu.
+// Strings are upper-case ASCII because they are rendered with the pixel font;
+// umlauts are written as AE/OE/UE/SS.
 #include <array>
 #include <cstddef>
 namespace slam::ui {
 enum class Text : std::size_t {
-  Play, Highscores, Options, Import, Help, Credits, Quit,
-  SelectTable, Back, Start, Source, Ready, NotImported, Games, Time, Best,
-  NoScores, Hall, PressAnyKey, Language,
-  HelpFlippers, HelpLaunch, HelpNudge, HelpNewGame, HelpOptions, HelpTableMenu, HelpPlayers, HelpPanel,
-  HelpImport1, HelpImport2, HelpImport3, HelpMenuNav,
+  Highscores, Options, Import, Help, Credits, Quit,
+  Back, Ready, NotImported, Games, Time, Best, NoScores, Hall, PressAnyKey,
+  SourceSwitch, PcData, AmigaData, ClickToImport,
+  HelpFlippers, HelpLaunch, HelpNudge, HelpNewGame, HelpOptions, HelpTableMenu, HelpPanel,
+  HelpImport, HelpMenuNav,
   CreditsPort, CreditsOriginal, CreditsThanks, CreditsLicense,
-  Scroller, PcData, AmigaData, SharedRules,
+  ImportTitle, ImportPcTitle, ImportPc1, ImportPc2, ImportPc3, ImportPc4,
+  ImportAmigaTitle, ImportAmiga1, ImportAmiga2, ImportAmiga3, ImportAmiga4,
+  ChooseFiles, ChooseFolder, DropHint, Reading, LastResult, ResultTable,
+  StateImported, StateMissing, StateDamaged, StateUnsupported, NothingFound,
+  KeyHints,
   Count
 };
 inline const char *tr(Text id, int language) {
   // Index 0: English, 1: Deutsch.
   static const std::array<std::array<const char *, 2>, std::size_t(Text::Count)> table{{
-      {"PLAY", "SPIELEN"},
       {"HIGHSCORES", "BESTENLISTE"},
       {"OPTIONS", "OPTIONEN"},
-      {"IMPORT DATA", "DATEN IMPORTIEREN"},
+      {"IMPORT", "IMPORT"},
       {"HELP", "HILFE"},
       {"CREDITS", "MITWIRKENDE"},
       {"QUIT", "BEENDEN"},
-      {"SELECT TABLE", "TISCH WAEHLEN"},
-      {"ESC BACK", "ESC ZURUECK"},
-      {"ENTER START", "ENTER STARTEN"},
-      {"F3 SOURCE", "F3 QUELLE"},
+      {"BACK", "ZURUECK"},
       {"READY", "BEREIT"},
-      {"NOT IMPORTED - PRESS F2", "NICHT IMPORTIERT - F2 DRUECKEN"},
+      {"NOT IMPORTED", "NICHT IMPORTIERT"},
       {"GAMES", "SPIELE"},
       {"TIME", "ZEIT"},
       {"BEST", "BESTER"},
       {"NO SCORES YET", "NOCH KEINE PUNKTE"},
       {"HALL OF FAME", "RUHMESHALLE"},
       {"PRESS ANY KEY", "BELIEBIGE TASTE"},
-      {"LANGUAGE", "SPRACHE"},
+      {"F3 PC / AMIGA", "F3 PC / AMIGA"},
+      {"PC", "PC"},
+      {"AMIGA", "AMIGA"},
+      {"CLICK TO IMPORT", "KLICKEN ZUM IMPORT"},
       {"SHIFT ........ FLIPPERS", "SHIFT ........ FLIPPER"},
       {"ENTER ........ LAUNCH BALL", "ENTER ........ KUGEL ABSCHIESSEN"},
       {"ALT / SPACE .. NUDGE", "ALT / LEER ... RUETTELN"},
-      {"R ............ NEW GAME", "R ............ NEUES SPIEL"},
+      {"F1-F8 ........ NEW GAME, 1-8 PLAYERS", "F1-F8 ........ NEUES SPIEL, 1-8 SPIELER"},
       {"ESC .......... OPTIONS", "ESC .......... OPTIONEN"},
       {"F10 .......... BACK TO MENU", "F10 .......... ZURUECK ZUM MENUE"},
-      {"F1-F8 ........ 1-8 PLAYERS", "F1-F8 ........ 1-8 SPIELER"},
       {"F11 / F12 .... PANEL SIZE / ZOOM", "F11 / F12 .... ANZEIGE / ZOOM"},
-      {"F2 IMPORTS YOUR ORIGINAL GAME FILES.", "F2 IMPORTIERT DEINE ORIGINALDATEIEN."},
-      {"PC: MAIN.DAT + TABLE DAT FILES", "PC: MAIN.DAT + TISCH-DAT-DATEIEN"},
-      {"AMIGA: ALL FIVE RETAIL ADF DISKS", "AMIGA: ALLE FUENF ADF-DISKETTEN"},
+      {"F2 OPENS THE IMPORT FOR YOUR ORIGINAL GAME.", "F2 OEFFNET DEN IMPORT FUER DEIN ORIGINALSPIEL."},
       {"ARROWS / ENTER / ESC / MOUSE / PAD", "PFEILE / ENTER / ESC / MAUS / PAD"},
-      {"NATIVE PORT - SLAMTILT REBORN", "NATIVER PORT - SLAMTILT REBORN"},
-      {"ORIGINAL GAME BY LIQUID DEZIGN", "ORIGINALSPIEL VON LIQUID DEZIGN"},
-      {"THANKS TO ALL AMIGA SCENE ARCHIVISTS", "DANK AN ALLE AMIGA-ARCHIVARE"},
-      {"BRING YOUR OWN ORIGINAL DATA", "NUR MIT EIGENEN ORIGINALDATEN"},
-      {"*** SLAMTILT REBORN *** FOUR TABLES - MEAN MACHINES - THE PIRATE - ACE OF SPACE - "
-       "NIGHT OF THE DEMON *** ARROWS AND ENTER TO CHOOSE - F2 IMPORTS YOUR ORIGINAL DATA - "
-       "F3 SWITCHES BETWEEN PC AND AMIGA DATA - O OPENS THE OPTIONS *** GREETINGS TO EVERY "
-       "PINBALL WIZARD STILL FLIPPING IN THE NINETIES ***      ",
-       "*** SLAMTILT REBORN *** VIER TISCHE - MEAN MACHINES - THE PIRATE - ACE OF SPACE - "
-       "NIGHT OF THE DEMON *** PFEILE UND ENTER ZUM WAEHLEN - F2 IMPORTIERT DEINE ORIGINALDATEN - "
-       "F3 WECHSELT ZWISCHEN PC- UND AMIGA-DATEN - O OEFFNET DIE OPTIONEN *** GRUESSE AN ALLE "
-       "FLIPPERFANS, DIE NOCH IMMER IN DEN NEUNZIGERN FLIPPERN ***      "},
-      {"PC", "PC"},
-      {"AMIGA", "AMIGA"},
-      {"SHARED NATIVE RULES", "GEMEINSAME NATIVE REGELN"},
+      {"SLAMTILT REBORN - A NATIVE PORT", "SLAMTILT REBORN - EIN NATIVER PORT"},
+      {"ORIGINAL GAME BY LIQUID DEZIGN, 1996", "ORIGINALSPIEL VON LIQUID DEZIGN, 1996"},
+      {"THANKS TO EVERY ARCHIVIST OF THE ORIGINAL", "DANK AN ALLE, DIE DAS ORIGINAL BEWAHREN"},
+      {"PLAY WITH YOUR OWN ORIGINAL GAME", "NUR MIT DEINEM EIGENEN ORIGINALSPIEL"},
+      {"IMPORT ORIGINAL GAME", "ORIGINALSPIEL IMPORTIEREN"},
+      {"PC VERSION", "PC-VERSION"},
+      {"YOUR CD, A CD IMAGE (ISO, BIN/CUE)", "DEINE CD, EIN CD-ABBILD (ISO, BIN/CUE)"},
+      {"OR AN ARCHIVE (ZIP, 7Z, RAR).", "ODER EIN ARCHIV (ZIP, 7Z, RAR)."},
+      {"NEEDED: MAIN.DAT AND THE TABLE", "NOETIG: MAIN.DAT UND DIE TISCH-"},
+      {"FILES MEAN/PIRATE/SPACE/DEMON.DAT", "DATEIEN MEAN/PIRATE/SPACE/DEMON.DAT"},
+      {"AMIGA VERSION (V1.224)", "AMIGA-VERSION (V1.224)"},
+      {"THE FIVE GAME DISKS AS ADF OR DMS,", "DIE FUENF SPIELDISKETTEN ALS ADF ODER"},
+      {"ALSO INSIDE A ZIP,", "DMS, AUCH IN EINEM ZIP,"},
+      {"OR A WHDLOAD / HARD DISK INSTALL", "ODER EINE WHDLOAD- / FESTPLATTEN-"},
+      {"(LHA OR ZIP).", "INSTALLATION (LHA ODER ZIP)."},
+      {"CHOOSE FILES", "DATEIEN WAEHLEN"},
+      {"CHOOSE FOLDER", "ORDNER WAEHLEN"},
+      {"OR DROP FILES ONTO THIS WINDOW", "ODER DATEIEN INS FENSTER ZIEHEN"},
+      {"READING YOUR FILES", "DATEIEN WERDEN GELESEN"},
+      {"RESULT", "ERGEBNIS"},
+      {"TABLE", "TISCH"},
+      {"OK", "OK"},
+      {"MISSING", "FEHLT"},
+      {"DAMAGED", "BESCHAEDIGT"},
+      {"NOT SUPPORTED", "NICHT UNTERSTUETZT"},
+      {"NO SLAM TILT GAME FILES FOUND", "KEINE SLAM-TILT-SPIELDATEIEN GEFUNDEN"},
+      {"ARROWS SELECT - ENTER START - F2 IMPORT - O OPTIONS",
+       "PFEILE WAEHLEN - ENTER START - F2 IMPORT - O OPTIONEN"},
   }};
   return table[std::size_t(id)][language == 1 ? 1 : 0];
 }

@@ -10,6 +10,9 @@
 #include <SDL3/SDL.h>
 #include <array>
 #include <atomic>
+#include <future>
+#include <set>
+#include "import/import_media.h"
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -23,7 +26,8 @@ namespace {
 using slam::frontend::Table;
 struct Dialog {
   std::atomic<bool> done{false};
-  std::string path, error;
+  std::vector<std::string> paths;
+  std::string error;
 };
 void SDLCALL chosen(void *p, const char *const *files, int) {
   std::unique_ptr<std::shared_ptr<Dialog>> ownership(
@@ -31,21 +35,10 @@ void SDLCALL chosen(void *p, const char *const *files, int) {
   auto d = *ownership;
   if (!files)
     d->error = SDL_GetError();
-  else if (files[0])
-    d->path = files[0];
+  else
+    for (auto f = files; *f; ++f)
+      d->paths.emplace_back(*f);
   d->done = true;
-}
-fs::path child(const fs::path &p, std::string name) {
-  if (!fs::is_directory(p))
-    return {};
-  for (const auto &e : fs::directory_iterator(p)) {
-    auto n = e.path().filename().string();
-    for (auto &c : n)
-      c = char(std::toupper(static_cast<unsigned char>(c)));
-    if (n == name)
-      return e.path();
-  }
-  return {};
 }
 json read(const fs::path &p) {
   std::ifstream f(p);
@@ -209,70 +202,55 @@ int main(int argc, char **argv) {
     std::string status = preference_warning.empty()
                              ? "Choose a table · F2 imports your original data"
                              : preference_warning;
-    auto import = [&](fs::path folder) {
-      bool adfs=false;
-      for(const auto& entry:fs::directory_iterator(folder)) {
-        auto ext=entry.path().extension().string();
-        for(auto& c:ext)c=static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        adfs=adfs||(entry.is_regular_file()&&ext==".adf");
+    // Imports any supported original medium (folders, CD images, archives,
+    // disk images) and records the per-table result for the import screen.
+    slam::media::ImportPaths import_paths;
+    import_paths.prefs = prefs;
+    import_paths.mean_recipe = bundled ? share / "mean-demo-startup.json" : share / "import/mean-demo-startup.json";
+    import_paths.mean_profile = bundled ? share / "mean-data.sha256" : source / "packaging/mean-data.sha256";
+    import_paths.retail_recipes = {recipe("pirate"), recipe("space"), recipe("demon")};
+    import_paths.amiga_metadata = bundled ? share : share / "import";
+    slam::ui::ImportView last_import;
+    auto apply_import = [&](const slam::media::Report &report) {
+      const auto previous = tables;
+      last_import = {};
+      last_import.has_result = true;
+      for (const auto &r : report.tables) {
+        int i = 0;
+        while (i < 4 && tables[std::size_t(i)].id != r.table) ++i;
+        if (i == 4) continue;
+        auto &slot = r.source == "amiga" ? last_import.amiga[std::size_t(i)] : last_import.pc[std::size_t(i)];
+        slot = slam::media::state_name(r.state);
+        if (r.state == slam::media::TableState::Imported)
+          tables[std::size_t(i)].set_location(r.source == "amiga" ? slam::AssetSource::AmigaAdf : slam::AssetSource::WindowsDat,
+                                              r.data, r.prepared);
       }
-      if(adfs) {
-        auto destination=prefs/"amiga-import";
-        for(unsigned n=1;fs::exists(destination);++n)destination=prefs/("amiga-import-"+std::to_string(n));
-        const auto previous=tables;
-        bool imported=false;
-        try {
-          slam::import_amiga_adfs(folder,destination,
-            bundled?share:share/"import",
-            bundled?share/"mean-data.sha256":source/"packaging/mean-data.sha256");
-          imported=true;
-          for(auto& t:tables)t.set_location(slam::AssetSource::AmigaAdf,
-            destination/t.id,destination/t.id/(std::string(t.id)+"-prepared"));
-          save();
-        } catch(...) {
-          tables=previous;
-          std::error_code ignored;if(imported)fs::remove_all(destination,ignored);
-          throw;
-        }
-        status="4 Amiga tables imported · shared native rules";
-        return;
-      }
-      auto dat = child(folder, "DAT");
-      if(dat.empty()&&!child(folder,"MAIN.DAT").empty())dat=folder;
-      if (dat.empty())
-        throw std::runtime_error(
-            "Choose a DAT folder containing MAIN.DAT and table DAT files");
-      auto result = slam::frontend::import_tables(
-          tables, {}, dat, prefs,
-          bundled ? share / "mean-demo-startup.json"
-                  : share / "import/mean-demo-startup.json",
-          bundled ? share / "mean-data.sha256"
-                  : source / "packaging/mean-data.sha256",
-          {recipe("pirate"), recipe("space"), recipe("demon")});
-      auto previous_tables = tables;
-      auto previous_menu = menu_path;
+      std::set<std::string> notes;
+      for (const auto &r : report.tables)
+        if (!r.detail.empty() && notes.insert(r.detail).second) last_import.notes.push_back(r.detail);
+      for (const auto &p : report.problems) last_import.notes.push_back(p);
       try {
-        tables = result.tables;
-        auto m = child(dat, "MENU.DAT");
-        if (!m.empty()) {
-          try {
-            slam::load_windows_menu(m);
-            menu_path = m;
-          } catch (const std::exception &) {
-          }
-        }
-        save();
+        if (report.imported())
+          save();
       } catch (...) {
-        tables = previous_tables;
-        menu_path = previous_menu;
-        slam::frontend::rollback_import(result);
+        tables = previous;
+        for (const auto &p : report.created) { std::error_code ec; fs::remove_all(p, ec); }
         throw;
       }
-      status = std::to_string(result.count) +
-               " table(s) imported.";
+      const auto count = report.imported();
+      status = count ? std::to_string(count) + (count == 1 ? " table imported" : " tables imported")
+                     : std::string("Nothing was imported - see the import screen");
     };
-    if (!import_path.empty())
-      import(fs::absolute(import_path));
+    if (!import_path.empty()) {
+      const auto report = slam::media::import_media({fs::absolute(import_path)}, import_paths);
+      apply_import(report);
+      if (!report.imported()) {
+        std::string reason = "No supported table data found";
+        if (!last_import.notes.empty()) reason += ": " + last_import.notes.front();
+        throw std::runtime_error(reason);
+      }
+    }
+
     auto *window =
         SDL_CreateWindow("Slamtilt Reborn", preview_width, preview_height,
                          SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
@@ -302,6 +280,7 @@ int main(int argc, char **argv) {
     slam::RebornMenu menu_view;
     slam::ui::DemoMenu demo;
     demo.set_table(std::clamp(selected, 0, 3));
+    demo.import_view() = last_import;
     slam::ui::PlayStats stats;
     stats.load(fs::absolute(config).parent_path() / "stats.json");
     const auto stats_key = [&](int i) {
@@ -396,13 +375,28 @@ int main(int argc, char **argv) {
     };
     // One fresh Dialog per request; SDL always invokes `chosen`, which frees
     // the heap-held shared_ptr, also when the user cancels.
-    const auto open_import_dialog = [&]() {
-      if (dialog_open)
+    std::future<slam::media::Report> pending_import;
+    std::vector<fs::path> dropped;
+    const auto start_import = [&](std::vector<fs::path> selection) {
+      if (selection.empty() || pending_import.valid())
+        return;
+      demo.open_import();
+      demo.import_view() = {};
+      demo.import_view().busy = true;
+      status = "Reading your files...";
+      pending_import = std::async(std::launch::async, [selection, import_paths]() {
+        return slam::media::import_media(selection, import_paths);
+      });
+    };
+    const auto open_import_dialog = [&](bool folder) {
+      if (dialog_open || pending_import.valid())
         return;
       dialog = std::make_shared<Dialog>();
       dialog_open = true;
-      SDL_ShowOpenFolderDialog(chosen, new std::shared_ptr<Dialog>(dialog),
-                               window, nullptr, false);
+      if (folder)
+        SDL_ShowOpenFolderDialog(chosen, new std::shared_ptr<Dialog>(dialog), window, nullptr, false);
+      else
+        SDL_ShowOpenFileDialog(chosen, new std::shared_ptr<Dialog>(dialog), window, nullptr, 0, nullptr, true);
     };
     auto choose_source=[&](slam::AssetSource source){
       const int i=selected<4?selected:source_table;auto& table=tables[i];const auto previous=table.source;
@@ -472,14 +466,21 @@ int main(int argc, char **argv) {
         dialog_open = false;
         if (!dialog->error.empty())
           status = dialog->error;
-        else if (!dialog->path.empty()) {
-          try {
-            import(dialog->path);
-            load_menu();
-          } catch (const std::exception &e) {
-            status = e.what();
-          }
+        else
+          start_import({dialog->paths.begin(), dialog->paths.end()});
+      }
+      if (pending_import.valid() &&
+          pending_import.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        try {
+          apply_import(pending_import.get());
+          reload_scores();
+        } catch (const std::exception &e) {
+          last_import = {};
+          last_import.has_result = true;
+          last_import.notes.push_back(e.what());
+          status = e.what();
         }
+        demo.import_view() = last_import;
       }
       if (!frames && (options.settings.fullscreen != applied_fullscreen ||
                       options.settings.window_width != applied_width ||
@@ -510,12 +511,16 @@ int main(int argc, char **argv) {
                          !t.location(slam::AssetSource::AmigaAdf).data.empty(),
                          played.games, played.seconds, scores[i]};
       }
-      const bool modern = options.settings.modern_menu;
+      const bool modern = true; // The MENU.DAT-based classic menu was retired in 1.6.
       SDL_Event e;
       while (gamepad.poll(e,options.settings.keys,options.settings.gamepad_buttons,true,options.gamepad_binding())) {
         if (e.type == SDL_EVENT_QUIT ||
             e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
           running = false;
+        // Files dropped onto the window are imported together.
+        if (e.type == SDL_EVENT_DROP_BEGIN) { dropped.clear(); continue; }
+        if (e.type == SDL_EVENT_DROP_FILE) { if (e.drop.data) dropped.emplace_back(e.drop.data); continue; }
+        if (e.type == SDL_EVENT_DROP_COMPLETE) { start_import(dropped); dropped.clear(); continue; }
         // Sub-screens use Escape for "back", and any key during the attract
         // loop only wakes the menu: neither may open the options overlay.
         if (modern && !options.open && e.type == SDL_EVENT_KEY_DOWN &&
@@ -556,7 +561,13 @@ int main(int argc, char **argv) {
             break;
           }
           case Action::Import:
-            open_import_dialog();
+            demo.open_import();
+            break;
+          case Action::ImportFiles:
+            open_import_dialog(false);
+            break;
+          case Action::ImportFolder:
+            open_import_dialog(true);
             break;
           case Action::Quit:
             running = false;
@@ -600,7 +611,7 @@ int main(int argc, char **argv) {
             const auto source=tables[selected<4?selected:source_table].source;
             choose_source(source==slam::AssetSource::WindowsDat?slam::AssetSource::AmigaAdf:slam::AssetSource::WindowsDat);
           } else if (e.key.key == SDLK_F2) {
-            open_import_dialog();
+            demo.open_import();
           }
         }
         if (e.type == SDL_EVENT_MOUSE_MOTION ||
@@ -643,7 +654,7 @@ int main(int argc, char **argv) {
             key.key.key = SDLK_ESCAPE;
             options.handle(key);
           } else if (selected == 6) {
-            open_import_dialog();
+            demo.open_import();
           } else if (selected == 5)
             running = false;
         }
@@ -660,12 +671,8 @@ int main(int argc, char **argv) {
                     !tables[i].location(slam::AssetSource::AmigaAdf).data.empty()};
       SDL_SetRenderDrawColor(renderer, 3, 5, 8, 255);
       SDL_RenderClear(renderer);
-      if (options.settings.modern_menu)
-        demo.draw(renderer, w, h, demo_views, status, options.settings.language,
-                  options.settings.reduced_motion);
-      else
-        menu_view.draw(renderer, w, h, std::clamp(selected, 0, 6), views, status,
-                       background, true, options.settings.reduced_motion);
+      demo.draw(renderer, w, h, demo_views, status, options.settings.language,
+                options.settings.reduced_motion);
       options.draw(renderer, w, h);
       if (!capture.empty() && frames && frame + 1 == frames) {
         auto *s = SDL_RenderReadPixels(renderer, nullptr);

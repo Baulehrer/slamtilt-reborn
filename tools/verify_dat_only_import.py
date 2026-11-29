@@ -119,14 +119,27 @@ def main():
         assert set(config['tables']) == set(TABLES)
         snapshot = (state / 'menu.json').read_bytes()
         initial_dirs = {str(q) for q in state.rglob('*-menu-data-*')}
+        # A damaged table file never replaces that table's data; intact tables
+        # are still imported. A damaged MAIN.DAT imports nothing.
         for name in ['MEAN.DAT', 'PIRATE.DAT', 'SPACE.DAT', 'DEMON.DAT', 'MAIN.DAT']:
             q = raw / 'DAT' / name
             original = q.read_bytes()
             q.write_bytes(bytes([original[0] ^ 1]) + original[1:])
-            run([*menu, '--import', '/raw', '--frames', '1'], ok=False)
-            assert (state / 'menu.json').read_bytes() == snapshot
-            assert {str(q) for q in state.rglob('*-menu-data-*')} == initial_dirs
+            before = read(state / 'menu.json')
+            dirs_before = {str(q) for q in state.rglob('*-menu-data-*')}
+            if name == 'MAIN.DAT':
+                run([*menu, '--import', '/raw', '--frames', '1'], ok=False)
+                assert read(state / 'menu.json') == before
+                assert {str(q) for q in state.rglob('*-menu-data-*')} == dirs_before
+            else:
+                table = name[:-4].lower()
+                run([*menu, '--import', '/raw', '--frames', '1'])
+                after = read(state / 'menu.json')
+                assert after['tables'][table] == before['tables'][table], name
+                new_dirs = {str(q) for q in state.rglob('*-menu-data-*')} - dirs_before
+                assert new_dirs and not any(f'/{table}-menu-data-' in d for d in new_dirs), name
             q.write_bytes(original)
+        snapshot = (state / 'menu.json').read_bytes()
         main_dat = raw / 'DAT/MAIN.DAT'
         original = main_dat.read_bytes()
         main_dat.unlink()

@@ -220,8 +220,13 @@ void amiga_disks(const std::vector<File> &files, const ImportPaths &paths, Repor
     }
     chosen.push_back(pick->data);
   }
-  if (!bad.empty()) {
-    amiga_result(report, version, {}, bad);
+  std::string missing;
+  for (unsigned n = 1; n <= 5; ++n)
+    if (!slots.count(n)) missing += (missing.empty() ? "" : ", ") + std::to_string(n);
+  if (!missing.empty())
+    missing = (missing.size() == 1 ? "Disk " : "Disks ") + missing + " of 5 " + (missing.size() == 1 ? "is" : "are") + " missing.";
+  if (!bad.empty() || !missing.empty()) {
+    amiga_result(report, version, {}, bad.empty() ? missing : missing.empty() ? bad : bad + " " + missing);
     return;
   }
   AmigaFiles inputs;

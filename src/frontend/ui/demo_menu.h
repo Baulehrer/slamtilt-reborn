@@ -1,8 +1,9 @@
 #pragma once
-// Slamtilt Reborn main menu in the style of a 90s Amiga demo/cracktro:
-// copper bars, parallax starfield, wobbling logo and a sine scroller.
-// Presentation and navigation only: the caller owns import, launching and
-// settings and reacts to the returned actions.
+// Slamtilt Reborn main menu: a reimagining of the original Slam Tilt menu
+// (chrome logo, four bevelled gold table buttons on a steel plate), plus
+// highscores, help, credits and the import assistant. Presentation and
+// navigation only: the caller owns import, launching and settings and reacts
+// to the returned actions.
 #include "assets/asset_source.h"
 #include <SDL3/SDL.h>
 #include <array>
@@ -26,12 +27,20 @@ struct DemoTable {
   std::uint64_t seconds = 0;
   std::vector<ScoreEntry> scores; // best first, at most five
 };
-enum class DemoAction { None, Start, Options, Import, Quit, SourcePc, SourceAmiga };
+enum class DemoAction { None, Start, Options, Import, ImportFiles, ImportFolder, Quit, SourcePc, SourceAmiga };
 struct DemoResult {
   DemoAction action = DemoAction::None;
   int table = 0;
 };
-enum class DemoScreen { Main, Tables, Scores, Help, Credits };
+enum class DemoScreen { Main, Scores, Help, Credits, Import };
+
+// What the import assistant shows. States per table and source:
+// "" (not part of the last import), "imported", "missing", "damaged", "unsupported".
+struct ImportView {
+  bool busy = false, has_result = false;
+  std::array<std::string, 4> pc, amiga;
+  std::vector<std::string> notes; // Plain-language details, most important first
+};
 
 // Reads the native highscore file of one table; missing or damaged files
 // yield an empty list. Never touches original STTF/CFG data.
@@ -61,6 +70,8 @@ public:
   const char *screen_name() const;
   bool attract() const { return attract_; }
   int main_selection() const { return main_selected_; }
+  void open_import() { open(DemoScreen::Import); }
+  ImportView &import_view() { return import_; }
   // Wakes the menu (e.g. after returning from a table).
   void note_activity();
 
@@ -68,6 +79,8 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
   DemoScreen screen_ = DemoScreen::Main;
+  ImportView import_;
+  int import_selected_ = 0;
   int main_selected_ = 0, table_ = 0, language_ = 0;
   bool attract_ = false;
   std::uint64_t last_input_ms_ = 0, attract_started_ms_ = 0;

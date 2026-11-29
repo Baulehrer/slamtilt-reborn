@@ -1,5 +1,6 @@
 #include "frontend/ui/demo_menu.h"
 #include "assets/windows_table.h"
+#include "frontend/ui/classic.h"
 #include "frontend/ui/i18n.h"
 #include "frontend/ui/pixel_font.h"
 #include <nlohmann/json.hpp>
@@ -8,15 +9,18 @@
 #include <fstream>
 namespace slam::ui {
 namespace {
-constexpr int item_count = 7;
-constexpr float item_y0 = 206, item_step = 31, item_h = 27;
-constexpr SDL_FRect prev_arrow{14, 220, 34, 44}, next_arrow{592, 220, 34, 44};
-constexpr SDL_FRect pc_button{262, 176, 64, 22}, amiga_button{334, 176, 92, 22};
-constexpr SDL_FRect start_button{262, 414, 168, 28}, back_button{442, 414, 150, 28};
-constexpr SDL_FRect center_back{245, 414, 150, 28};
-constexpr SDL_Color white{255, 255, 255, 255}, gold{255, 204, 64, 255},
-    cyan{96, 232, 240, 255}, grey{150, 160, 190, 255}, dim{90, 96, 130, 255},
-    red{255, 96, 96, 255}, green{120, 240, 140, 255};
+namespace k = classic;
+// Main screen: tables 0-3 (2x2 gold buttons), bottom row 4-9.
+constexpr int bottom_count = 6, item_count = 4 + bottom_count;
+constexpr SDL_FRect table_rects[4]{{36, 118, 278, 124}, {326, 118, 278, 124},
+                                   {36, 254, 278, 124}, {326, 254, 278, 124}};
+constexpr float bottom_y = 420, bottom_h = 30, bottom_x = 24, bottom_w = 592, bottom_gap = 6;
+constexpr SDL_FRect back_button{245, 444, 150, 30};
+// Import screen buttons.
+constexpr SDL_FRect files_button{40, 444, 180, 30}, folder_button{230, 444, 180, 30},
+    import_back{420, 444, 180, 30};
+constexpr SDL_Color white = k::kText, gold = k::kGold, gold_light = k::kGoldLight, grey = k::kTextDim,
+                    dim{90, 98, 120, 255}, red = k::kRed, green = k::kGreen, cyan = k::kCyan;
 
 struct Canvas {
   float s = 1, x = 0, y = 0;
@@ -30,19 +34,14 @@ Canvas canvas(int w, int h) {
 bool inside(SDL_FPoint p, SDL_FRect r) {
   return p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h;
 }
-SDL_FRect item_rect(int i) { return {170, item_y0 + i * item_step, 300, item_h}; }
-SDL_FColor fc(SDL_Color c, float a = 1) {
-  return {c.r / 255.f, c.g / 255.f, c.b / 255.f, c.a / 255.f * a};
+SDL_FRect bottom_rect(int i) {
+  const float w = (bottom_w - bottom_gap * (bottom_count - 1)) / bottom_count;
+  return {bottom_x + i * (w + bottom_gap), bottom_y, w, bottom_h};
 }
-// Smooth "copper" colour cycle; phase in [0,1).
-SDL_Color copper(float phase) {
-  const float p = phase * 6.2831853f;
-  return {Uint8(128 + 127 * std::sin(p)), Uint8(128 + 127 * std::sin(p + 2.094f)),
-          Uint8(128 + 127 * std::sin(p + 4.188f)), 255};
-}
-SDL_Color scaled(SDL_Color c, float k) {
-  return {Uint8(std::clamp(c.r * k, 0.f, 255.f)), Uint8(std::clamp(c.g * k, 0.f, 255.f)),
-          Uint8(std::clamp(c.b * k, 0.f, 255.f)), c.a};
+// Source badge in the top right corner of a table button.
+SDL_FRect badge_rect(int t) {
+  const auto b = table_rects[t];
+  return {b.x + b.w - 70, b.y + 10, 60, 16};
 }
 std::string grouped(std::uint64_t v, int language) {
   auto s = std::to_string(v);
@@ -67,8 +66,7 @@ std::string upper(std::string s) {
       c = char(c - 'a' + 'A');
   return s;
 }
-// Replace non-ASCII (UTF-8) bytes and the middle dot so the pixel font shows
-// readable text for status messages produced elsewhere in the frontend.
+// Replace non-ASCII (UTF-8) bytes so the pixel font shows readable text.
 std::string ascii(const std::string &s) {
   std::string out;
   for (std::size_t i = 0; i < s.size(); ++i) {
@@ -89,11 +87,41 @@ std::string ascii(const std::string &s) {
       ++i;
       continue;
     }
+    if (c == 0xE2 && i + 2 < s.size()) { // en/em dash, quotes
+      out += '-';
+      i += 2;
+      continue;
+    }
     while (i + 1 < s.size() && (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80)
       ++i;
     out += '?';
   }
   return out;
+}
+// Word wrap for the pixel font.
+std::vector<std::string> wrap(const std::string &text, std::size_t width) {
+  std::vector<std::string> lines;
+  std::string line, word;
+  auto flush_word = [&]() {
+    if (word.empty()) return;
+    if (!line.empty() && line.size() + 1 + word.size() > width) {
+      lines.push_back(line);
+      line.clear();
+    }
+    while (word.size() > width) {
+      lines.push_back(word.substr(0, width));
+      word.erase(0, width);
+    }
+    line += (line.empty() ? "" : " ") + word;
+    word.clear();
+  };
+  for (char c : text) {
+    if (c == ' ') flush_word();
+    else word += c;
+  }
+  flush_word();
+  if (!line.empty()) lines.push_back(line);
+  return lines;
 }
 } // namespace
 
@@ -209,10 +237,10 @@ const char *DemoMenu::screen_name() const {
   if (attract_)
     return "attract";
   switch (screen_) {
-  case DemoScreen::Tables: return "tables";
   case DemoScreen::Scores: return "highscores";
   case DemoScreen::Help: return "help";
   case DemoScreen::Credits: return "credits";
+  case DemoScreen::Import: return "import";
   default: return "main";
   }
 }
@@ -223,17 +251,22 @@ void DemoMenu::note_activity() {
     screen_ = DemoScreen::Main;
   }
 }
-void DemoMenu::open(DemoScreen s) { screen_ = s; }
+void DemoMenu::open(DemoScreen s) {
+  screen_ = s;
+  if (s == DemoScreen::Import)
+    import_selected_ = 0;
+}
 
 DemoResult DemoMenu::activate_main(int item) {
-  switch (item) {
-  case 0: open(DemoScreen::Tables); break;
-  case 1: open(DemoScreen::Scores); break;
-  case 2: return {DemoAction::Options, table_};
-  case 3: return {DemoAction::Import, table_};
-  case 4: open(DemoScreen::Help); break;
-  case 5: open(DemoScreen::Credits); break;
-  case 6: return {DemoAction::Quit, table_};
+  if (item < 4)
+    return {DemoAction::Start, item};
+  switch (item - 4) {
+  case 0: open(DemoScreen::Scores); break;
+  case 1: return {DemoAction::Options, table_};
+  case 2: open(DemoScreen::Import); break;
+  case 3: open(DemoScreen::Help); break;
+  case 4: open(DemoScreen::Credits); break;
+  case 5: return {DemoAction::Quit, table_};
   default: break;
   }
   return {};
@@ -252,47 +285,57 @@ DemoResult DemoMenu::handle(const SDL_Event &e, int w, int h,
     return {};
   }
   last_input_ms_ = SDL_GetTicks();
-  const auto toggle_source = [&]() -> DemoResult {
-    const bool amiga = tables[std::size_t(table_)].source == AssetSource::AmigaAdf;
-    return {amiga ? DemoAction::SourcePc : DemoAction::SourceAmiga, table_};
+  const auto toggle_source = [&](int t) -> DemoResult {
+    const bool amiga = tables[std::size_t(t)].source == AssetSource::AmigaAdf;
+    return {amiga ? DemoAction::SourcePc : DemoAction::SourceAmiga, t};
+  };
+  const auto start = [&](int t) -> DemoResult {
+    table_ = t;
+    if (!tables[std::size_t(t)].ready) {
+      open(DemoScreen::Import);
+      return {};
+    }
+    return {DemoAction::Start, t};
   };
   if (key && !e.key.repeat) {
     const auto k = e.key.key;
-    if (k >= SDLK_1 && k <= SDLK_4) {
-      table_ = int(k - SDLK_1);
-      open(DemoScreen::Tables);
+    if (k >= SDLK_1 && k <= SDLK_4 && screen_ == DemoScreen::Main) {
+      main_selected_ = int(k - SDLK_1);
+      table_ = main_selected_;
       return {};
     }
     if (k == SDLK_O)
       return {DemoAction::Options, table_};
-    if (k == SDLK_F2)
-      return {DemoAction::Import, table_};
+    if (k == SDLK_F2) {
+      if (screen_ == DemoScreen::Import)
+        return {DemoAction::ImportFiles, table_};
+      open(DemoScreen::Import);
+      return {};
+    }
     if (k == SDLK_F3)
-      return toggle_source();
+      return toggle_source(table_);
   }
   if (key) {
     const auto k = e.key.key;
     const bool back = k == SDLK_ESCAPE || k == SDLK_BACKSPACE;
     const bool enter = k == SDLK_RETURN || k == SDLK_SPACE || k == SDLK_KP_ENTER;
     switch (screen_) {
-    case DemoScreen::Main:
-      if (k == SDLK_UP)
-        main_selected_ = (main_selected_ + item_count - 1) % item_count;
+    case DemoScreen::Main: {
+      int &s = main_selected_;
+      if (k == SDLK_LEFT)
+        s = s < 4 ? (s ^ 1) : 4 + (s - 4 + bottom_count - 1) % bottom_count;
+      else if (k == SDLK_RIGHT)
+        s = s < 4 ? (s ^ 1) : 4 + (s - 4 + 1) % bottom_count;
+      else if (k == SDLK_UP)
+        s = s < 2 ? s : s < 4 ? s - 2 : (s < 7 ? 2 : 3);
       else if (k == SDLK_DOWN)
-        main_selected_ = (main_selected_ + 1) % item_count;
+        s = s < 2 ? s + 2 : s < 4 ? (s == 2 ? 4 : 7) : s;
       else if (enter && !e.key.repeat)
-        return activate_main(main_selected_);
+        return s < 4 ? start(s) : activate_main(s);
+      if (s < 4)
+        table_ = s;
       break;
-    case DemoScreen::Tables:
-      if (k == SDLK_LEFT || k == SDLK_UP)
-        set_table(table_ - 1);
-      else if (k == SDLK_RIGHT || k == SDLK_DOWN)
-        set_table(table_ + 1);
-      else if (enter && !e.key.repeat)
-        return {DemoAction::Start, table_};
-      else if (back)
-        open(DemoScreen::Main);
-      break;
+    }
     case DemoScreen::Scores:
       if (k == SDLK_LEFT || k == SDLK_UP)
         set_table(table_ - 1);
@@ -300,6 +343,23 @@ DemoResult DemoMenu::handle(const SDL_Event &e, int w, int h,
         set_table(table_ + 1);
       else if ((back || enter) && !e.key.repeat)
         open(DemoScreen::Main);
+      break;
+    case DemoScreen::Import:
+      if (import_.busy)
+        break;
+      if (k == SDLK_LEFT)
+        import_selected_ = (import_selected_ + 2) % 3;
+      else if (k == SDLK_RIGHT || k == SDLK_TAB)
+        import_selected_ = (import_selected_ + 1) % 3;
+      else if (back && !e.key.repeat)
+        open(DemoScreen::Main);
+      else if (enter && !e.key.repeat) {
+        if (import_selected_ == 0)
+          return {DemoAction::ImportFiles, table_};
+        if (import_selected_ == 1)
+          return {DemoAction::ImportFolder, table_};
+        open(DemoScreen::Main);
+      }
       break;
     case DemoScreen::Help:
     case DemoScreen::Credits:
@@ -315,41 +375,49 @@ DemoResult DemoMenu::handle(const SDL_Event &e, int w, int h,
   const auto p = c.logical(click ? e.button.x : e.motion.x, click ? e.button.y : e.motion.y);
   switch (screen_) {
   case DemoScreen::Main:
-    for (int i = 0; i < item_count; ++i)
-      if (inside(p, item_rect(i))) {
-        main_selected_ = i;
+    for (int i = 0; i < 4; ++i) {
+      if (click && inside(p, badge_rect(i)) && tables[std::size_t(i)].pc_available &&
+          tables[std::size_t(i)].amiga_available)
+        return toggle_source(i);
+      if (inside(p, table_rects[i])) {
+        main_selected_ = table_ = i;
         if (click)
-          return activate_main(i);
+          return start(i);
       }
-    break;
-  case DemoScreen::Tables:
-    if (!click)
-      break;
-    if (inside(p, prev_arrow))
-      set_table(table_ - 1);
-    else if (inside(p, next_arrow))
-      set_table(table_ + 1);
-    else if (inside(p, pc_button))
-      return {DemoAction::SourcePc, table_};
-    else if (inside(p, amiga_button))
-      return {DemoAction::SourceAmiga, table_};
-    else if (inside(p, start_button))
-      return {DemoAction::Start, table_};
-    else if (inside(p, back_button))
-      open(DemoScreen::Main);
+    }
+    for (int i = 0; i < bottom_count; ++i)
+      if (inside(p, bottom_rect(i))) {
+        main_selected_ = 4 + i;
+        if (click)
+          return activate_main(4 + i);
+      }
     break;
   case DemoScreen::Scores:
     if (!click)
       break;
-    if (inside(p, prev_arrow))
+    if (p.x < 90 && p.y > 180 && p.y < 360)
       set_table(table_ - 1);
-    else if (inside(p, next_arrow))
+    else if (p.x > 550 && p.y > 180 && p.y < 360)
       set_table(table_ + 1);
-    else if (inside(p, center_back))
+    else if (inside(p, back_button))
       open(DemoScreen::Main);
     break;
+  case DemoScreen::Import: {
+    if (import_.busy)
+      break;
+    const SDL_FRect buttons[3]{files_button, folder_button, import_back};
+    for (int i = 0; i < 3; ++i)
+      if (inside(p, buttons[i])) {
+        import_selected_ = i;
+        if (click)
+          return i == 0 ? DemoResult{DemoAction::ImportFiles, table_}
+                 : i == 1 ? DemoResult{DemoAction::ImportFolder, table_}
+                          : (open(DemoScreen::Main), DemoResult{});
+      }
+    break;
+  }
   default:
-    if (click && inside(p, center_back))
+    if (click && inside(p, back_button))
       open(DemoScreen::Main);
     break;
   }
@@ -363,6 +431,7 @@ void DemoMenu::draw(SDL_Renderer *r, int w, int h, const std::array<DemoTable, 4
   language_ = language;
   auto &font = impl_->font;
   const auto c = canvas(w, h);
+  const float s = c.s;
   const std::uint64_t now = SDL_GetTicks();
   const float t = reduced_motion ? 0.f : float(now % 3600000) / 1000.f;
   if (!attract_ && screen_ == DemoScreen::Main && now - last_input_ms_ > attract_after_ms) {
@@ -372,255 +441,240 @@ void DemoMenu::draw(SDL_Renderer *r, int w, int h, const std::array<DemoTable, 4
   DemoScreen shown = screen_;
   int shown_table = table_;
   if (attract_) {
-    const auto page = int(((now - attract_started_ms_) / attract_page_ms) % 9);
-    // Pages: logo, four highscore tables, three table previews, credits.
-    shown = page == 0 ? DemoScreen::Main : page <= 4 ? DemoScreen::Scores
-          : page <= 7 ? DemoScreen::Tables : DemoScreen::Credits;
-    shown_table = page <= 4 ? std::max(0, page - 1) : (page - 5 + 1) % 4;
+    const auto page = int(((now - attract_started_ms_) / attract_page_ms) % 6);
+    // Pages: main screen, four highscore tables, credits.
+    shown = page == 0 ? DemoScreen::Main : page <= 4 ? DemoScreen::Scores : DemoScreen::Credits;
+    shown_table = std::max(0, page - 1) % 4;
   }
   const auto tr_ = [&](Text id) { return tr(id, language); };
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
 
-  // --- primitives in logical coordinates -----------------------------------
-  const auto fill = [&](SDL_FRect b, SDL_Color col) {
-    const auto rr = c.rect(b);
-    SDL_SetRenderDrawColor(r, col.r, col.g, col.b, col.a);
-    SDL_RenderFillRect(r, &rr);
+  const auto text = [&](std::string_view str, float x, float y, float scale, SDL_Color col) {
+    font.draw(r, str, c.x + (x + scale * .6f) * s, c.y + (y + scale * .6f) * s, scale * s,
+              {0, 0, 0, Uint8(col.a * .75f)});
+    font.draw(r, str, c.x + x * s, c.y + y * s, scale * s, col);
   };
-  const auto vgrad = [&](SDL_FRect b, SDL_Color top, SDL_Color bottom, float a = 1) {
-    const auto q = c.rect(b);
-    SDL_Vertex v[4]{{{q.x, q.y}, fc(top, a), {0, 0}},
-                    {{q.x + q.w, q.y}, fc(top, a), {0, 0}},
-                    {{q.x + q.w, q.y + q.h}, fc(bottom, a), {0, 0}},
-                    {{q.x, q.y + q.h}, fc(bottom, a), {0, 0}}};
-    const int idx[]{0, 1, 2, 0, 2, 3};
-    SDL_RenderGeometry(r, nullptr, v, 4, idx, 6);
+  const auto centered = [&](std::string_view str, float y, float scale, SDL_Color col) {
+    text(str, (logical_w - PixelFont::width(str, scale)) / 2, y, scale, col);
   };
-  const auto frame = [&](SDL_FRect b, SDL_Color col) {
-    const auto rr = c.rect(b);
-    SDL_SetRenderDrawColor(r, col.r, col.g, col.b, col.a);
-    SDL_RenderRect(r, &rr);
+  const auto centered_in = [&](SDL_FRect b, std::string_view str, float scale, SDL_Color col) {
+    text(str, b.x + (b.w - PixelFont::width(str, scale)) / 2, b.y + (b.h - PixelFont::cell_h * scale) / 2 + scale * .5f,
+         scale, col);
   };
-  const auto text = [&](std::string_view s, float x, float y, float scale, SDL_Color col) {
-    // 1-pixel drop shadow, the classic way.
-    font.draw(r, s, c.x + (x + scale * .5f) * c.s, c.y + (y + scale * .5f) * c.s, scale * c.s,
-              {0, 0, 0, Uint8(col.a * .7f)});
-    font.draw(r, s, c.x + x * c.s, c.y + y * c.s, scale * c.s, col);
+  const auto button = [&](SDL_FRect b, std::string_view label, bool lit, bool enabled = true) {
+    k::button(r, c.rect(b), s, lit, enabled);
+    float scale = 1.5f;
+    while (scale > 1 && PixelFont::width(label, scale) > b.w - 8)
+      scale -= .125f;
+    centered_in(b, label, scale, lit ? SDL_Color{40, 22, 0, 255} : enabled ? white : dim);
   };
-  const auto centered = [&](std::string_view s, float y, float scale, SDL_Color col) {
-    text(s, (logical_w - PixelFont::width(s, scale)) / 2, y, scale, col);
-  };
-  const auto button = [&](SDL_FRect b, std::string_view label, SDL_Color col, bool lit) {
-    vgrad(b, scaled(col, lit ? .55f : .25f), scaled(col, lit ? .25f : .1f));
-    frame(b, lit ? col : scaled(col, .6f));
-    text(label, b.x + (b.w - PixelFont::width(label, 2)) / 2, b.y + (b.h - 16) / 2 + 1, 2,
-         lit ? white : col);
-  };
-
-  // --- background: copper gradient, starfield ------------------------------
-  {
-    const auto full = SDL_FRect{0, 0, logical_w, logical_h};
-    vgrad({0, 0, logical_w, 200}, {4, 2, 24, 255}, {18, 6, 52, 255});
-    vgrad({0, 200, logical_w, 312}, {18, 6, 52, 255}, {2, 2, 10, 255});
-    (void)full;
-    // Deterministic three-layer parallax starfield.
-    for (int i = 0; i < 140; ++i) {
-      std::uint32_t hsh = std::uint32_t(i) * 2654435761u;
-      const int layer = i % 3;
-      const float speed = 10.f + layer * 22.f;
-      const float sx = float(hsh % 640u), sy = float((hsh >> 10) % 500u);
-      float x = std::fmod(sx - t * speed, logical_w);
-      if (x < 0)
-        x += logical_w;
-      const Uint8 b = Uint8(90 + layer * 70);
-      fill({x, sy, layer == 2 ? 2.f : 1.f, layer == 2 ? 2.f : 1.f}, {b, b, Uint8(std::min(255, b + 30)), 255});
-    }
-  }
-
-  // --- copper raster bars behind the logo ----------------------------------
-  const auto raster_bar = [&](float y, float height, SDL_Color col, float alpha) {
-    vgrad({0, y, logical_w, height / 2}, scaled(col, .15f), col, alpha);
-    vgrad({0, y + height / 2, logical_w, height / 2}, col, scaled(col, .15f), alpha);
-  };
-  if (shown == DemoScreen::Main)
-    for (int i = 0; i < 4; ++i) {
-      const float y = 66 + std::sin(t * 1.7f + i * .85f) * 46;
-      raster_bar(y, 12, copper(i * .19f + t * .05f), .55f);
-    }
-
-  // --- logo ----------------------------------------------------------------
-  const auto logo = [&](float top) {
-    const std::string_view word = "SLAMTILT";
-    const float scale = 8, cw = PixelFont::cell_w * scale;
+  // Chrome lettering: bright top, steel middle, dark horizon, light bottom.
+  const auto chrome = [&](std::string_view word, float top, float scale) {
+    const float cw = PixelFont::cell_w * scale;
     const float x0 = (logical_w - PixelFont::width(word, scale)) / 2;
+    constexpr std::array<int, 5> rows{0, 2, 4, 5, 8};
+    const std::array<SDL_Color, 4> bands{{{250, 252, 255, 255}, {190, 204, 228, 255}, {64, 74, 104, 255},
+                                         {176, 190, 220, 255}}};
     for (std::size_t i = 0; i < word.size(); ++i) {
-      const float wobble = std::sin(t * 3.1f + float(i) * .7f) * 6;
-      const float x = x0 + float(i) * cw, y = top + wobble;
-      // Shadow, then three chrome bands via clip rectangles.
-      font.draw_char(r, word[i], c.x + (x + 4) * c.s, c.y + (y + 4) * c.s, scale * c.s,
-                     {0, 0, 0, 170});
-      const std::array<SDL_Color, 3> bands{
-          {{235, 240, 255, 255}, {150, 170, 230, 255}, copper(.62f + float(i) * .04f + t * .08f)}};
-      // Glyph rows 0-2 white, 3-4 steel blue, 5-6 cycling copper.
-      constexpr std::array<int, 4> band_rows{0, 3, 5, 8};
-      for (std::size_t b = 0; b < 3; ++b) {
-        const float top = y + band_rows[b] * scale, bottom = y + band_rows[b + 1] * scale;
-        const int py0 = int(std::floor(c.y + top * c.s)), py1 = int(std::floor(c.y + bottom * c.s));
-        const SDL_Rect clip{int(c.x + x * c.s), py0, int(cw * c.s) + 1, std::max(1, py1 - py0)};
+      const float x = x0 + float(i) * cw;
+      font.draw_char(r, word[i], c.x + (x + scale * .5f) * s, c.y + (top + scale * .7f) * s, scale * s,
+                     {0, 0, 0, 200});
+      for (std::size_t b = 0; b < bands.size(); ++b) {
+        const int py0 = int(std::floor(c.y + (top + rows[b] * scale) * s));
+        const int py1 = int(std::floor(c.y + (top + rows[b + 1] * scale) * s));
+        const SDL_Rect clip{int(c.x + x * s), py0, int(cw * s) + 1, std::max(1, py1 - py0)};
         SDL_SetRenderClipRect(r, &clip);
-        font.draw_char(r, word[i], c.x + x * c.s, c.y + y * c.s, scale * c.s, bands[b]);
+        font.draw_char(r, word[i], c.x + x * s, c.y + top * s, scale * s, bands[b]);
       }
       SDL_SetRenderClipRect(r, nullptr);
     }
+  };
+  const auto logo = [&](float top, float scale) {
+    chrome("SLAMTILT", top, scale);
     const std::string_view sub = "R E B O R N";
-    centered(sub, top + 72, 3, gold);
+    centered(sub, top + 7.6f * scale, scale * .34f, gold_light);
+  };
+  const auto page = [&](std::string_view title) {
+    logo(10, 5);
+    k::plate(r, c.rect({24, 76, 592, 358}), s);
+    centered(title, 92, 2.5f, gold_light);
   };
 
-  // --- screens ---------------------------------------------------------------
-  const auto& table = tables[std::size_t(shown_table)];
-  const auto arrows = [&]() {
-    const float bob = std::sin(t * 5) * 3;
-    text("<", prev_arrow.x + 8 - bob, prev_arrow.y + 10, 4, cyan);
-    text(">", next_arrow.x + 4 + bob, next_arrow.y + 10, 4, cyan);
-  };
-  const auto title_bar = [&](std::string_view title) {
-    raster_bar(18, 30, copper(.05f + t * .03f), .8f);
-    centered(title, 26, 3, white);
-  };
+  k::backdrop(r, c.rect({0, 0, logical_w, logical_h}), s);
+  const auto &table = tables[std::size_t(shown_table)];
+
   if (shown == DemoScreen::Main) {
-    logo(34);
-    for (int i = 0; i < item_count; ++i) {
-      const auto box = item_rect(i);
+    logo(10, 8);
+    k::plate(r, c.rect({20, 106, 600, 306}), s);
+    for (int i = 0; i < 4; ++i) {
+      const auto &tb = tables[std::size_t(i)];
+      const auto b = table_rects[i];
       const bool lit = i == main_selected_ && !attract_;
-      const auto label = tr_(Text(std::size_t(Text::Play) + std::size_t(i)));
       if (lit) {
-        raster_bar(box.y - 2, box.h + 4, copper(t * .12f), 1);
-        const float nudge = std::sin(t * 6) * 3;
-        text(">", box.x - 6 + nudge, box.y + 4, 3, white);
-        text("<", box.x + box.w - 12 - nudge, box.y + 4, 3, white);
+        const float pulse = reduced_motion ? .6f : .45f + .25f * std::sin(t * 4);
+        for (int g = 1; g <= 4; ++g)
+          k::fill(r, c.rect({b.x - g * 1.5f, b.y - g * 1.5f, b.w + g * 3, b.h + g * 3}),
+                  {255, 210, 90, Uint8(255 * pulse / (g * 2.5f))});
       }
-      const float wave = lit ? std::sin(t * 4) * 1.5f : 0;
-      centered(label, box.y + 4 + wave, 3, lit ? white : i == 6 ? red : grey);
-    }
-  } else if (shown == DemoScreen::Tables) {
-    title_bar(tr_(Text::SelectTable));
-    arrows();
-    const SDL_FRect pv{58, 70, 190, 330};
-    vgrad(pv, {30, 30, 60, 255}, {8, 8, 20, 255});
-    frame(pv, copper(t * .1f));
-    if (auto *tex = impl_->preview(r, shown_table, table.dat)) {
-      float tw = 0, th = 0;
-      SDL_GetTextureSize(tex, &tw, &th);
-      if (tw > 0 && th > 0) {
-        const float k = std::min((pv.w - 10) / tw, (pv.h - 10) / th);
-        const SDL_FRect dst = c.rect({pv.x + (pv.w - tw * k) / 2, pv.y + (pv.h - th * k) / 2, tw * k, th * k});
-        SDL_RenderTexture(r, tex, nullptr, &dst);
+      k::gold_frame(r, c.rect(b), s, lit, lit ? 6 : 5);
+      const SDL_FRect inner{b.x + 5, b.y + 5, b.w - 10, b.h - 10};
+      k::inset(r, c.rect(inner), s, {6, 8, 14, 255});
+      if (auto *tex = impl_->preview(r, i, tb.dat)) {
+        float tw = 0, th = 0;
+        SDL_GetTextureSize(tex, &tw, &th);
+        if (tw > 0 && th > 0) {
+          const float src_h = std::min(th, tw * inner.h / inner.w);
+          const SDL_FRect src{0, (th - src_h) * .32f, tw, src_h};
+          const auto dst = c.rect(inner);
+          SDL_RenderTexture(r, tex, &src, &dst);
+        }
       }
-    } else
-      text("?", pv.x + pv.w / 2 - 12, pv.y + pv.h / 2 - 16, 4, dim);
-    const float x = 262;
-    text(upper(table.title), x, 80, 3, gold);
-    text(std::to_string(shown_table + 1) + " / 4", x, 110, 2, dim);
-    text(table.ready ? tr_(Text::Ready) : tr_(Text::NotImported), x, 136, 2, table.ready ? green : red);
-    text(std::string_view(tr_(Text::Source)).substr(3), x, 160, 1.5f, grey);
-    const bool amiga = table.source == AssetSource::AmigaAdf;
-    button(pc_button, tr_(Text::PcData), table.pc_available ? cyan : dim, !amiga);
-    button(amiga_button, tr_(Text::AmigaData), table.amiga_available ? cyan : dim, amiga);
-    if (amiga)
-      text(tr_(Text::SharedRules), x, 204, 1.5f, dim);
-    const auto stat = [&](float y, Text label, const std::string &value) {
-      text(tr_(label), x, y, 2, grey);
-      text(value, x + 120, y, 2, white);
-    };
-    stat(232, Text::Games, std::to_string(table.games));
-    stat(254, Text::Time, duration(table.seconds));
-    stat(276, Text::Best, table.scores.empty() ? "-" : grouped(table.scores.front().score, language));
-    for (std::size_t i = 0; i < std::min<std::size_t>(3, table.scores.size()); ++i) {
-      const auto &s = table.scores[i];
-      text(std::to_string(i + 1) + ". " + s.initials, x, 310 + float(i) * 22, 2, i == 0 ? gold : grey);
-      const auto v = grouped(s.score, language);
-      text(v, 600 - PixelFont::width(v, 2), 310 + float(i) * 22, 2, i == 0 ? gold : grey);
+      k::fill(r, c.rect(inner), {0, 0, 0, Uint8(!tb.ready ? 170 : lit ? 40 : 110)});
+      k::vgrad(r, c.rect({inner.x, inner.y + inner.h - 34, inner.w, 34}), {0, 0, 0, 0}, {0, 0, 0, 230});
+      {
+        const auto title = upper(tb.title);
+        float scale = 2.5f;
+        while (scale > 1.5f && PixelFont::width(title, scale) > inner.w - 20) scale -= .125f;
+        text(title, inner.x + 10, inner.y + inner.h - 6 - PixelFont::cell_h * scale, scale,
+             lit ? SDL_Color{255, 250, 220, 255} : gold);
+      }
+      if (!tb.ready) {
+        centered_in({inner.x, inner.y + 26, inner.w, 20}, tr_(Text::NotImported), 2, red);
+        centered_in({inner.x, inner.y + 48, inner.w, 14}, tr_(Text::ClickToImport), 1.25f, grey);
+      }
+      if (tb.pc_available || tb.amiga_available) {
+        const bool amiga = tb.source == AssetSource::AmigaAdf;
+        const auto bb = badge_rect(i);
+        k::button(r, c.rect(bb), s, false, tb.pc_available && tb.amiga_available);
+        centered_in(bb, amiga ? tr_(Text::AmigaData) : tr_(Text::PcData), 1.25f, amiga ? cyan : white);
+      }
+      if (lit && !reduced_motion)
+        k::glint(r, c.rect(b), std::fmod(t, 3.f) / 1.2f);
     }
-    if (table.scores.empty())
-      text(tr_(Text::NoScores), x, 310, 2, dim);
-    button(start_button, tr_(Text::Start), green, table.ready);
-    button(back_button, tr_(Text::Back), grey, false);
+    // Info strip for the selected table.
+    if (!attract_) {
+      const auto &sel = tables[std::size_t(table_)];
+      std::string info = std::string(tr_(Text::Games)) + " " + std::to_string(sel.games) + "   " +
+                         tr_(Text::Time) + " " + duration(sel.seconds) + "   " + tr_(Text::Best) + " " +
+                         (sel.scores.empty() ? std::string("-") : grouped(sel.scores.front().score, language));
+      if (sel.pc_available && sel.amiga_available)
+        info += std::string("   ") + tr_(Text::SourceSwitch);
+      centered(info, 388, 1.5f, grey);
+    }
+    for (int i = 0; i < bottom_count; ++i) {
+      const auto id = Text(std::size_t(Text::Highscores) + std::size_t(i));
+      button(bottom_rect(i), tr_(id), main_selected_ == 4 + i && !attract_);
+    }
   } else if (shown == DemoScreen::Scores) {
-    title_bar(tr_(Text::Hall));
-    arrows();
-    centered(upper(table.title), 84, 3, gold);
+    page(tr_(Text::Hall));
+    const float bob = std::sin(t * 4) * 2;
+    text("<", 44 - bob, 250, 4, gold);
+    text(">", 572 + bob, 250, 4, gold);
+    centered(upper(table.title), 126, 3, white);
     if (table.scores.empty())
-      centered(tr_(Text::NoScores), 210, 3, dim);
+      centered(tr_(Text::NoScores), 250, 2.5f, dim);
     for (std::size_t i = 0; i < table.scores.size(); ++i) {
-      const auto &s = table.scores[i];
-      const float y = 140 + float(i) * 48;
-      const float wave = std::sin(t * 3 + float(i)) * 2;
-      const auto col = i == 0 ? gold : copper(.55f + float(i) * .08f);
-      text(std::to_string(i + 1) + ".", 100, y + wave, 4, col);
-      text(s.initials, 170, y + wave, 4, white);
-      const auto v = grouped(s.score, language);
-      text(v, 560 - PixelFont::width(v, 4), y + wave, 4, col);
+      const auto &e = table.scores[i];
+      const float y = 172 + float(i) * 46;
+      const auto col = i == 0 ? gold_light : i < 3 ? gold : grey;
+      text(std::to_string(i + 1) + ".", 120, y, 3.5f, col);
+      text(e.initials, 190, y, 3.5f, white);
+      const auto v = grouped(e.score, language);
+      text(v, 520 - PixelFont::width(v, 3.5f), y, 3.5f, col);
     }
     if (!attract_)
-      button(center_back, tr_(Text::Back), grey, false);
+      button(back_button, tr_(Text::Back), true);
   } else if (shown == DemoScreen::Help) {
-    title_bar(tr_(Text::Help));
-    float y = 80;
+    page(tr_(Text::Help));
+    float y = 132;
     for (auto id : {Text::HelpFlippers, Text::HelpLaunch, Text::HelpNudge, Text::HelpNewGame,
-                    Text::HelpOptions, Text::HelpTableMenu, Text::HelpPlayers, Text::HelpPanel}) {
-      text(tr_(id), 70, y, 2, white);
-      y += 22;
-    }
-    y += 14;
-    for (auto id : {Text::HelpImport1, Text::HelpImport2, Text::HelpImport3}) {
-      text(tr_(id), 70, y, 2, cyan);
+                    Text::HelpOptions, Text::HelpTableMenu, Text::HelpPanel}) {
+      text(tr_(id), 72, y, 2, white);
       y += 26;
     }
-    y += 14;
-    text(tr_(Text::HelpMenuNav), 70, y, 2, gold);
-    button(center_back, tr_(Text::Back), grey, false);
-  } else {
-    title_bar(tr_(Text::Credits));
-    float y = 110;
-    int n = 0;
+    y += 12;
+    text(tr_(Text::HelpImport), 72, y, 2, cyan);
+    text(tr_(Text::HelpMenuNav), 72, y + 30, 2, gold);
+    button(back_button, tr_(Text::Back), true);
+  } else if (shown == DemoScreen::Credits) {
+    page(tr_(Text::Credits));
+    float y = 150;
     for (auto id : {Text::CreditsPort, Text::CreditsOriginal, Text::CreditsThanks, Text::CreditsLicense}) {
-      centered(tr_(id), y + std::sin(t * 2 + float(n)) * 3, 2, copper(float(n) * .2f + t * .06f));
-      y += 52;
-      ++n;
+      centered(tr_(id), y, 2, id == Text::CreditsPort ? gold_light : white);
+      y += 56;
     }
     if (!attract_)
-      button(center_back, tr_(Text::Back), grey, false);
+      button(back_button, tr_(Text::Back), true);
+  } else {
+    page(tr_(Text::ImportTitle));
+    const auto panel = [&](float x, Text title, std::initializer_list<Text> lines) {
+      k::inset(r, c.rect({x, 116, 278, 116}), s);
+      text(tr_(title), x + 10, 124, 2, gold_light);
+      float y = 148;
+      for (auto id : lines) {
+        text(tr_(id), x + 10, y, 1.25f, white);
+        y += 14;
+      }
+    };
+    panel(36, Text::ImportPcTitle, {Text::ImportPc1, Text::ImportPc2, Text::ImportPc3, Text::ImportPc4});
+    panel(326, Text::ImportAmigaTitle, {Text::ImportAmiga1, Text::ImportAmiga2, Text::ImportAmiga3, Text::ImportAmiga4});
+    const SDL_FRect result{36, 240, 568, 186};
+    k::inset(r, c.rect(result), s);
+    if (import_.busy) {
+      const int dots = reduced_motion ? 3 : int(now / 400 % 4);
+      centered(std::string(tr_(Text::Reading)) + std::string(std::size_t(dots), '.'), 310, 2.5f, gold_light);
+      const float phase = reduced_motion ? .5f : std::fmod(t, 1.6f) / 1.6f;
+      k::fill(r, c.rect({160, 346, 320, 6}), {30, 36, 50, 255});
+      k::fill(r, c.rect({160 + 260 * phase, 346, 60, 6}), gold);
+    } else if (!import_.has_result) {
+      centered(tr_(Text::DropHint), 320, 2, grey);
+    } else {
+      text(tr_(Text::LastResult), 48, 250, 2, gold_light);
+      text(tr_(Text::ResultTable), 48, 274, 1.5f, grey);
+      text(tr_(Text::PcData), 330, 274, 1.5f, grey);
+      text(tr_(Text::AmigaData), 470, 274, 1.5f, grey);
+      const auto state = [&](const std::string &st) -> std::pair<const char *, SDL_Color> {
+        if (st == "imported") return {tr_(Text::StateImported), green};
+        if (st == "damaged") return {tr_(Text::StateDamaged), red};
+        if (st == "unsupported") return {tr_(Text::StateUnsupported), red};
+        if (st == "missing") return {tr_(Text::StateMissing), red};
+        return {"-", dim};
+      };
+      for (int i = 0; i < 4; ++i) {
+        const float y = 292 + float(i) * 18;
+        text(upper(tables[std::size_t(i)].title), 48, y, 1.5f, white);
+        const auto pc = state(import_.pc[std::size_t(i)]), am = state(import_.amiga[std::size_t(i)]);
+        text(pc.first, 330, y, 1.5f, pc.second);
+        text(am.first, 470, y, 1.5f, am.second);
+      }
+      float y = 368;
+      for (const auto &note : import_.notes) {
+        for (const auto &line : wrap(upper(ascii(note)), 70)) {
+          if (y > 414) break;
+          text(line, 48, y, 1.25f, cyan);
+          y += 12;
+        }
+        if (y > 414) break;
+      }
+    }
+    button(files_button, tr_(Text::ChooseFiles), import_selected_ == 0, !import_.busy);
+    button(folder_button, tr_(Text::ChooseFolder), import_selected_ == 1, !import_.busy);
+    button(import_back, tr_(Text::Back), import_selected_ == 2, !import_.busy);
   }
 
-  // --- attract overlay, scroller and status line ----------------------------
-  if (attract_ && (reduced_motion || (now / 500) % 2 == 0))
-    centered(tr_(Text::PressAnyKey), 412, 3, white);
-  {
-    raster_bar(456, 34, {40, 20, 90, 255}, .9f);
-    const std::string_view msg = tr_(Text::Scroller);
-    const float scale = 3, cw = PixelFont::cell_w * scale;
-    if (reduced_motion) {
-      centered(tr_(Text::HelpMenuNav), 466, 2, gold);
-    } else {
-      const float span = float(msg.size()) * cw + logical_w;
-      const float offset = std::fmod(t * 110, span);
-      const SDL_Rect clip{int(c.x), int(c.y), int(logical_w * c.s), int(logical_h * c.s)};
-      SDL_SetRenderClipRect(r, &clip);
-      for (std::size_t i = 0; i < msg.size(); ++i) {
-        const float x = logical_w - offset + float(i) * cw;
-        if (x < -cw || x > logical_w)
-          continue;
-        const float y = 462 + std::sin(t * 4 + x * .025f) * 6;
-        font.draw_char(r, msg[i], c.x + (x + 2) * c.s, c.y + (y + 2) * c.s, scale * c.s, {0, 0, 0, 160});
-        font.draw_char(r, msg[i], c.x + x * c.s, c.y + y * c.s, scale * c.s, copper(x / 900 + t * .1f));
-      }
-      SDL_SetRenderClipRect(r, nullptr);
+  if (attract_ && (reduced_motion || (now / 600) % 2 == 0))
+    centered(tr_(Text::PressAnyKey), 456, 2.5f, white);
+  if (!attract_) {
+    auto line = upper(ascii(status));
+    const std::size_t max_chars = std::size_t((logical_w - 16) / (PixelFont::cell_w * 1.5f));
+    if (line.size() > max_chars)
+      line = line.substr(0, max_chars - 3) + "...";
+    if (shown == DemoScreen::Main) {
+      centered(line, 466, 1.5f, white);
+      centered(tr_(Text::KeyHints), 492, 1.25f, dim);
+    } else if (shown != DemoScreen::Import) {
+      centered(line, 490, 1.5f, grey);
     }
   }
-  auto line = upper(ascii(status));
-  const std::size_t max_chars = std::size_t((logical_w - 16) / (PixelFont::cell_w * 1.5f));
-  if (line.size() > max_chars)
-    line = line.substr(0, max_chars - 3) + "...";
-  text(line, 8, 498, 1.5f, grey);
 }
 } // namespace slam::ui

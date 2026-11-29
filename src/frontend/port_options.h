@@ -1,5 +1,6 @@
 #pragma once
 #include "frontend/ui_skin.h"
+#include "frontend/ui/classic.h"
 #include "input/gamepad_input.h"
 #include "renderer/visual_settings.h"
 #include <SDL3/SDL.h>
@@ -378,37 +379,18 @@ public:
     const auto box = [&](SDL_FRect rect, float radius, SDL_Color color) {
       slam::UiSkin::round_rect(renderer, rect, radius, color);
     };
-    box({x_ + 5, y_ + 10, width_, height_}, 20, {0, 0, 0, 130});
-    box({x_ - 2, y_ - 2, width_ + 4, height_ + 4}, 20, {123, 135, 139, 255});
-    box({x_ - 1, y_ - 1, width_ + 2, height_ + 2}, 20, {61, 83, 96, 255});
-    box({x_, y_, width_, height_}, 19, {21, 22, 15, 252});
-    for (int stripe = 20; stripe < int(height_) - 20; stripe += 4) {
-      SDL_SetRenderDrawColor(renderer, 153, 180, 194, 5);
-      SDL_RenderLine(renderer, x_ + 10, y_ + stripe, x_ + width_ - 10,
-                     y_ + stripe);
-    }
-    box({x_ + 17, y_ + 18, width_ - 34, 66}, 11, {43, 44, 28, 255});
-    SDL_SetRenderDrawColor(renderer, 203, 222, 226, 80);
-    SDL_RenderLine(renderer, x_ + 29, y_ + 19, x_ + width_ - 29, y_ + 19);
-    SDL_SetRenderDrawColor(renderer, 196, 139, 57, 130);
-    SDL_RenderLine(renderer, x_ + 24, y_ + 89, x_ + width_ - 24, y_ + 89);
-    for (auto screw :
-         std::array<SDL_FPoint, 4>{{{x_ + 12, y_ + 12},
-                                    {x_ + width_ - 12, y_ + 12},
-                                    {x_ + 12, y_ + height_ - 12},
-                                    {x_ + width_ - 12, y_ + height_ - 12}}}) {
-      box({screw.x - 3, screw.y - 3, 6, 6}, 3, {124, 144, 153, 255});
-      SDL_SetRenderDrawColor(renderer, 28, 43, 53, 255);
-      SDL_RenderLine(renderer, screw.x - 2, screw.y, screw.x + 2, screw.y);
-    }
-    box({x_ + 24, y_ + 25, 4, 43}, 2, {210, 228, 65, 255});
-    skin.text(renderer, "SLAMTILT REBORN", x_ + 44, y_ + 22,
-              width_ < 680 ? 22 : 28, {245, 246, 250, 255}, true);
-    skin.text(renderer, "OPTIONS", x_ + 46,
-              y_ + 61, width_ < 680 ? 9 : 11, {148, 162, 184, 255});
+    namespace look = slam::ui::classic;
+    // Steel plate with gold title, in the style of the Reborn main menu.
+    look::plate(renderer, {x_, y_, width_, height_}, 1.4f);
+    look::inset(renderer, {x_ + 18, y_ + 18, width_ - 36, 66}, 1.4f, {10, 13, 22, 255});
+    look::fill(renderer, {x_ + 24, y_ + 89, width_ - 48, 2}, look::kGoldDark);
+    skin.text(renderer, "SLAMTILT REBORN", x_ + 34, y_ + 22,
+              width_ < 680 ? 22 : 28, look::kGoldLight, true);
+    skin.text(renderer, "OPTIONS", x_ + 36,
+              y_ + 61, width_ < 680 ? 9 : 11, look::kTextDim);
     if (width_ > 750)
       skin.text(renderer, "Hold V to preview the table", x_ + width_ - 240,
-                y_ + 73, 11, {142, 164, 186, 255});
+                y_ + 73, 11, look::kTextDim);
     const float sidebar = width_ < 680 ? 120.f : 196.f;
     const float content_x = x_ + sidebar + 24,
                 content_w = width_ - sidebar - 48;
@@ -418,21 +400,17 @@ public:
     hits_.clear();
     for (int c = 0; c < 6; ++c) {
       SDL_FRect tab{x_ + 14, top + c * 54, sidebar - 18, 44};
-      if (category_ == c || hover_ == -c - 1)
-        box(tab, 9,
-            category_ == c ? SDL_Color{65, 69, 27, 255}
-                           : SDL_Color{25, 38, 50, 255});
-      if (category_ == c)
-        box({tab.x, tab.y + 11, 3, 22}, 1, {210, 228, 65, 255});
+      look::button(renderer, tab, 1.4f, category_ == c, true);
+      if (hover_ == -c - 1 && category_ != c)
+        look::fill(renderer, tab, {255, 220, 140, 28});
       skin.text(renderer, categories[c], tab.x + 12, tab.y + 10,
                 width_ < 680 ? 13 : 17,
-                category_ == c ? SDL_Color{228, 240, 109, 255}
-                               : SDL_Color{158, 174, 196, 255},
+                category_ == c ? SDL_Color{40, 22, 0, 255} : look::kText,
                 category_ == c);
       hits_.push_back({tab, -c - 1});
     }
     skin.text(renderer, categories[category_], content_x, y_ + 87, 19,
-              {238, 242, 249, 255}, true);
+              look::kGoldLight, true);
     if (last_draw_selection_ != selected_) {
       last_draw_selection_ = selected_;
       selection_started_ = SDL_GetTicks();
@@ -457,19 +435,14 @@ public:
       const float yy = top + (i - first_row_) * 52;
       SDL_FRect row{content_x, yy, content_w, 47};
       const bool selected = selected_ == id;
-      box(row, 8,
-          selected       ? SDL_Color{80, 74, 54, 255}
-          : hover_ == id ? SDL_Color{64, 65, 38, 255}
-                         : SDL_Color{61, 61, 43, 255});
-      box({row.x + 1, row.y + 1, row.w - 2, row.h - 2}, 7,
-          selected ? SDL_Color{38, 40, 36, 255} : SDL_Color{24, 25, 18, 255});
-      SDL_SetRenderDrawColor(renderer, 127, 153, 167, selected ? 90 : 35);
-      SDL_RenderLine(renderer, row.x + 9, row.y + 1, row.x + row.w - 9,
-                     row.y + 1);
-      if (selected)
-        box({row.x, row.y + 14 - 5 * selection_phase, 3,
-             19 + 10 * selection_phase},
-            1, {210, 228, 65, 255});
+      look::inset(renderer, row, 1.2f, selected ? SDL_Color{34, 30, 18, 255}
+                                       : hover_ == id ? SDL_Color{24, 26, 34, 255}
+                                                      : SDL_Color{14, 17, 26, 255});
+      if (selected) {
+        look::fill(renderer, {row.x, row.y + 14 - 5 * selection_phase, 4, 19 + 10 * selection_phase},
+                   look::kGold);
+        look::bevel(renderer, row, 1.5f, look::kGold, look::kGoldDark);
+      }
       const auto text = row_text(id);
       const auto split = text.find(": ");
       const auto label =
@@ -478,34 +451,26 @@ public:
           split == std::string::npos ? "" : text.substr(split + 2);
       const float font = width_ < 680 ? 12.f : 15.f;
       skin.text(renderer, label, row.x + 13, row.y + 7, font,
-                {207, 218, 234, 255}, selected);
+                selected ? look::kText : SDL_Color{200, 208, 224, 255}, selected);
       if (id == 0) {
         const SDL_FRect toggle{row.x + row.w - 91, row.y + 8, 77, 28};
-        box(toggle, 14,
-            fullscreen_shown() ? SDL_Color{86, 99, 32, 255}
-                                : SDL_Color{57, 66, 81, 255});
-        box({toggle.x + (fullscreen_shown() ? 51.f : 5.f), toggle.y + 5, 18,
-             18},
-            9,
-            fullscreen_shown() ? SDL_Color{137, 239, 208, 255}
-                                : SDL_Color{170, 182, 199, 255});
+        look::button(renderer, toggle, 1.2f, fullscreen_shown(), true);
+        look::button(renderer, {toggle.x + (fullscreen_shown() ? 49.f : 3.f), toggle.y + 3, 25, 22}, 1.2f, false, true);
         skin.text(renderer, fullscreen_shown() ? "ON" : "OFF",
-                  toggle.x + (fullscreen_shown() ? 11.f : 30.f), toggle.y + 5,
-                  12, {225, 239, 237, 255}, true);
+                  toggle.x + (fullscreen_shown() ? 11.f : 34.f), toggle.y + 5,
+                  12, fullscreen_shown() ? SDL_Color{40, 22, 0, 255} : look::kText, true);
       } else
         skin.text(renderer, value,
                   row.x + row.w - 15 - skin.width(value, font, true), row.y + 7,
-                  font, {228, 240, 109, 255}, true);
+                  font, look::kGoldLight, true);
       if (slider(id)) {
         const auto range = slider_range(id);
         float t = std::clamp((current_slider(id) - range.first) /
                                  (range.second - range.first),
                              0.f, 1.f);
-        box({row.x + 14, row.y + 34, row.w - 28, 3}, 1, {58, 71, 89, 255});
-        box({row.x + 14, row.y + 34, (row.w - 28) * t, 3}, 1,
-            {191, 212, 62, 255});
-        box({row.x + 10 + (row.w - 28) * t, row.y + 31, 9, 9}, 4,
-            {219, 248, 240, 255});
+        look::inset(renderer, {row.x + 14, row.y + 33, row.w - 28, 5}, 1, {8, 10, 16, 255});
+        look::vgrad(renderer, {row.x + 15, row.y + 34, (row.w - 30) * t, 3}, look::kGoldLight, look::kGoldDark);
+        look::button(renderer, {row.x + 9 + (row.w - 28) * t, row.y + 30, 11, 11}, 1, true, true);
       }
       hits_.push_back({row, id});
     }
@@ -552,24 +517,13 @@ public:
       const int id = i == 3 ? 39 : 23 + i;
       SDL_FRect button{content_x + i * (button_w + 8), y_ + height_ - 79,
                        button_w, 39};
-      const bool lit = selected_ == id || hover_ == id || i == 1;
-      // Raised, inset switches echo the original yellow-green menu bars.
-      box(button, 12, {8, 10, 5, 255});
-      box({button.x + 2, button.y + 2, button.w - 4, button.h - 5}, 10,
-          lit ? SDL_Color{114, 122, 32, 255} : SDL_Color{57, 60, 31, 255});
-      box({button.x + 4, button.y + 5, button.w - 8, button.h - 11}, 8,
-          lit ? SDL_Color{59, 66, 18, 255} : SDL_Color{28, 32, 16, 255});
-      SDL_SetRenderDrawColor(renderer, lit ? 222 : 121, lit ? 235 : 132, 65, 255);
-      SDL_RenderLine(renderer, button.x + 12, button.y + 4,
-                     button.x + button.w - 12, button.y + 4);
-      SDL_RenderLine(renderer, button.x + 12, button.y + button.h - 7,
-                     button.x + button.w - 12, button.y + button.h - 7);
+      const bool lit = selected_ == id || hover_ == id;
+      look::button(renderer, button, 1.4f, lit, true);
       const float font = width_ < 680 ? 11.f : 14.f;
       skin.text(renderer, actions[i],
                 button.x + (button.w - skin.width(actions[i], font, true)) / 2,
-                button.y + 9, font,
-                lit ? SDL_Color{237, 244, 144, 255}
-                    : SDL_Color{189, 197, 145, 255},
+                button.y + 11, font,
+                lit ? SDL_Color{40, 22, 0, 255} : look::kText,
                 true);
       hits_.push_back({button, id});
     }
@@ -577,7 +531,7 @@ public:
         renderer,
         SDL_HasGamepad()?"PAD: LB/RB tabs   D-PAD adjust   A select   B cancel":"TAB  category     ARROWS  adjust     ENTER  select     ESC  cancel",
         x_ + 24, y_ + height_ - 25, width_ < 680 ? 9 : 11,
-        {119, 139, 162, 255});
+        look::kTextDim);
     SDL_SetRenderScale(renderer, 1, 1);
   }
 
@@ -604,7 +558,7 @@ private:
     case 3:
       return {7, 15, 16};
     case 5:
-      return {40, 41, 50};
+      return {41, 50};
     default:
       std::vector<int> rows=space_specials?std::vector<int>{17,18,19,20,21,22,37,38}:
           full_controls?std::vector<int>{17,18,19,20,21,22,37}:

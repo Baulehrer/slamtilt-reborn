@@ -1031,7 +1031,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/analysis/demon-rc-island.json")
 endif()
 
 add_executable(slamtilt src/frontend/main_menu.cpp src/frontend/reborn_menu.cpp src/frontend/ui/demo_menu.cpp src/frontend/ui/pixel_font.cpp src/assets/menu_assets.cpp)
-target_link_libraries(slamtilt PRIVATE slamui slamassets slamimportlib SDL3::SDL3 nlohmann_json::nlohmann_json)
+target_link_libraries(slamtilt PRIVATE slamui slamassets slamimportlib slammedia SDL3::SDL3 nlohmann_json::nlohmann_json)
 target_compile_definitions(slamtilt PRIVATE SLAM_MENU_SOURCE="${CMAKE_SOURCE_DIR}")
 target_compile_options(slamtilt PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(slamtilt PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")

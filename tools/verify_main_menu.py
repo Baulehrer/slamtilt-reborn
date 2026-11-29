@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def read(p):return json.loads(p.read_text())
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def read_bytes_json(b):
+  return json.loads(b)
 def main():
  p=argparse.ArgumentParser();p.add_argument('--native',type=Path,default=ROOT/'build/native/slamtilt');p.add_argument('--report',type=Path,default=ROOT/'analysis/traces/reborn-menu-acceptance.json');a=p.parse_args();work=ROOT/'build/menu-acceptance';work.mkdir(exist_ok=True)
  game=ROOT/'build/corpus/win95/_dokumente/Slam_Tilt_Win_RIP_EN/Game Files/SLAMTILT';demo=ROOT/'build/corpus/win95/demo-1997/Slam Tilt Demo (Windows, 1996) - SLAMTILT'
@@ -27,15 +29,13 @@ def main():
   for name in ['SLAMTILT.EXE','DAT/PIRATE.DAT','DAT/MAIN.DAT']:shutil.copyfile(game/name,bad/name)
   (bad/'DAT/SPACE.DAT').write_bytes(b'corrupt')
   original=config.read_bytes();before_dirs=set((w/'profile/SlamTiltNative/SlamTilt').glob('*-menu-data-*'))
-  run('--import',bad,'--frames',1,ok=False)
-  assert config.read_bytes()==original and set((w/'profile/SlamTiltNative/SlamTilt').glob('*-menu-data-*'))==before_dirs
-  theme_keys=['O','Tab','Tab','Tab','Tab','Tab','Right','Down','Down','Down','Down','Return']
-  keys.write_text(json.dumps(dict(events=[dict(frame=i,key=k)for i,k in enumerate(theme_keys)])))
-  run('--frames',12,'--ui-events',keys,'--trace',w/'classic.json','--capture',work/'classic.bmp');assert read(w/'classic.json')['menu_style']=='classic'
-  run('--frames',1,'--trace',w/'theme-reload.json');assert read(w/'theme-reload.json')['menu_style']=='classic'
-  run('--frames',12,'--ui-events',keys,'--trace',w/'modern.json');assert read(w/'modern.json')['menu_style']=='reborn'
+  # Per-table import: the intact Pirate data is taken, the corrupt Space file never replaces existing data.
+  space_before=read(config)['tables']['space']
+  run('--import',bad,'--frames',1)
+  after=read(config);assert after['tables']['space']==space_before and after['tables']['pirate']!=read_bytes_json(original)['tables']['pirate']
+  assert not any('space-menu-data' in str(d) for d in set((w/'profile/SlamTiltNative/SlamTilt').glob('*-menu-data-*'))-before_dirs)
   before=config.read_bytes();run('--import',w/'absent','--frames',1,ok=False);assert config.read_bytes()==before
   run('--menu',w/'missing.dat','--frames',1,'--trace',w/'fallback.json');assert not read(w/'fallback.json')['original_menu']
-  report=dict(status='VERIFIED',original_menu_sha256=sha(game/'DAT/MENU.DAT'),shared_retail_import=['pirate','space','demon'],mean_demo_import=True,all_imported_files_exact=True,children=[e for e in events if e['event']=='returned'],options_open=True,classic_modern_theme_persistence=True,failed_import_preserves_config=True,partial_import_rolls_back=True,missing_art_fallback=True,scope='Actual native subprocess starts/returns with finite4-frame games, dummySDL. F10/MainMenu quit-event behavior checked by port_options CTest; no physical mouse/keyboard claim.')
+  report=dict(status='VERIFIED',original_menu_sha256=sha(game/'DAT/MENU.DAT'),shared_retail_import=['pirate','space','demon'],mean_demo_import=True,all_imported_files_exact=True,children=[e for e in events if e['event']=='returned'],options_open=True,per_table_import=True,failed_import_preserves_config=True,partial_import_rolls_back=True,missing_art_fallback=True,scope='Actual native subprocess starts/returns with finite4-frame games, dummySDL. F10/MainMenu quit-event behavior checked by port_options CTest; no physical mouse/keyboard claim.')
   a.report.write_text(json.dumps(report,indent=2)+'\n');print('Original menu/import/four native tables/options/return PASS')
 if __name__=='__main__':main()

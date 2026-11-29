@@ -32,6 +32,16 @@ def main():
  pe=pefile.PE(data=raw);image=pe.get_memory_mapped_image();cs=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32);cs.detail=True
  # Explicit native gameplay scope. Outside calls are not silently discarded.
  def allowed(x):return 0x407c6c<=x<0x40b600 or 0x40f0d0<=x<0x40f740 or 0x42b390<=x<0x439b00 or (0x439ae0<=x<0x44f4c0 and (ROOT/'analysis/space-full-tick-boundary.json').exists()) or (0x40febc<=x<0x41b9e0 and (ROOT/'analysis/demon-full-tick-boundary.json').exists()) or (0x41b9e0<=x<0x42b390 and (ROOT/'analysis/mean-full-tick-boundary.json').exists()) or x in a.extra
+ # Display/DMD callbacks are passed as 'push imm32' to the display service and
+ # called later through it, so the static CFG never reaches them. Admit every
+ # pushed address in the table ranges that starts with the original callback
+ # prologue push ebx/ecx/edx; otherwise the first such DMD animation throws
+ # "Unsupported Pirate call" during play.
+ for offset in range(0x407c6c-0x400000,0x44f4c0-0x400000):
+  if image[offset]==0x68:
+   target=int.from_bytes(image[offset+1:offset+5],'little')
+   if 0x407c6c<=target<0x44f4c0 and allowed(target) and image[target-0x400000:target-0x400000+3]==b'\x53\x51\x52':
+    a.extra.append(target)
  roots={0x409588,0x409154,0x43163c,0x431a44,0x436428,0x4364c4,0x438ea0,0x4397d0,0x439994,*a.extra}
  definitions={};outside=set();dynamic=[]
  while roots-set(definitions):

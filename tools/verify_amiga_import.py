@@ -37,13 +37,11 @@ def main():
    command=[a.build/tool,'--importer',a.build/'slamimport','--profile',profile]
    run(command+['--select',adfs]);run(command+['--saved'])
   results.append({'standalone':'all four ADF choosers and remembered selection','status':'PASS'})
-  config=work/'menu.json';menu=[a.build/'slamtilt','--config',config]
-  run(menu+['--import',adfs,'--frames','1'])
+  config=work/'player/frontend.json';menu=[a.build/'slamtilt-reborn','--data',config.parent]
+  run(menu+['--import-only',adfs])
   settings=json.loads(config.read_text())
   assert all(row['source']=='amiga' for row in settings['tables'].values())
-  run(menu+['--exercise-all','--child-frames','16','--trace',work/'cycle.json'])
-  events=json.loads((work/'cycle.json').read_text())['events']
-  assert len(events)==8 and all(e.get('exit_code',0)==0 for e in events),events
-  results.append({'menu':'import, persist, reload, four child sessions','status':'PASS'})
- a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps({'status':'PASS','source':'DLM five-ADF set','scope':'Shared-native engine smoke; not original Amiga gameplay parity','cases':results},indent=2)+'\n');print(f'ADF import + four-table {a.ticks}-step smoke + menu reload PASS')
+  run(menu+['--check'])
+  results.append({'program':'import, persist, reload, play on four tables','status':'PASS'})
+ a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps({'status':'PASS','source':'DLM five-ADF set','scope':'Shared-native engine smoke; not original Amiga gameplay parity','cases':results},indent=2)+'\n');print(f'ADF import + four-table {a.ticks}-step smoke + reload PASS')
 if __name__=='__main__':main()

@@ -2,7 +2,7 @@
 #include "core/sha256.h"
 #include "assets/amiga_data_profiles.h"
 #include "assets/amiga_data_profiles_v2.h"
-#include "assets/amiga_demon_read_profile.h"
+#include "assets/amiga_data_profiles_v3.h"
 #include <array>
 #include <fstream>
 #include <limits>
@@ -90,7 +90,7 @@ TableDefinition load_table_definition_for_data(const std::filesystem::path& prof
  if(!f)throw std::runtime_error("Missing table DAT: "+dat.string());
  std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(f),{}};
  const auto hash=sha256(bytes);
- if(hash==amiga_table_sha256(id)||hash==amiga_v2_table_sha256(id)||(id=="demon"&&hash==amiga_demon_v3_sha256))definition.geometry.dat_sha256=hash;
+ if(hash==amiga_table_sha256(id)||hash==amiga_v2_table_sha256(id)||hash==amiga_v3_table_sha256(id))definition.geometry.dat_sha256=hash;
  validate_table_dat(definition,bytes);
  return definition;
 }

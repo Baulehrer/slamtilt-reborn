@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
  p=argparse.ArgumentParser();p.add_argument('--build',type=Path,default=ROOT/'build/native');p.add_argument('--ticks',type=int,default=60000);p.add_argument('--report',type=Path,default=ROOT/'analysis/traces/asset-read-coverage.json');a=p.parse_args();a.build=a.build.resolve();assert 0<a.ticks<=60000
- before={n:sha(a.build/n)for n in ['slamtilt','slamview','slamslice','slamimport']}
+ before={n:sha(a.build/n)for n in ['slamtilt-reborn','slamview','slamslice','slamimport']}
  subprocess.run(['cmake','--build',a.build,'--target','asset_read_audit','-j2'],check=True,capture_output=True)
  assert before=={n:sha(a.build/n)for n in before}
  with tempfile.TemporaryDirectory(dir=ROOT/'build',prefix='asset-gate-')as tmp:

@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +45,6 @@ def exact_prefix(actual, expected, table, vector):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--build', type=Path, default=ROOT / 'build/native')
-    p.add_argument('--app', type=Path)
     p.add_argument('--ticks', type=int, default=4000)
     p.add_argument('--legacy-audio-fixture', action='store_true', help='Expect historical 0/0 startup from an unchanged older package')
     p.add_argument('--report', type=Path, default=ROOT / 'analysis/traces/dat-only-import.json')
@@ -57,16 +55,16 @@ def main():
     success = False
     try:
         app = work / 'app'
-        if a.app:
-            shutil.copytree(a.app.resolve(), app)
-        else:
-            subprocess.run([sys.executable, str(ROOT / 'tools/slamtilt-pack'), '--build',
-                            str(a.build.resolve()), '--output', str(app)], check=True,
-                           capture_output=True, text=True)
-        manifest = read(app / 'frontend-bundle.json')
-        assert not manifest['original_assets_included']
-        for name, h in manifest['files'].items():
-            assert sha(app / name) == h, name
+        # What a package contains, and beside it the developer programs for the comparison.
+        subprocess.run(['cmake', '--install', a.build, '--component', 'Game', '--prefix', app], check=True, capture_output=True)
+        shutil.copy2(a.build / 'slamimport', app)
+        for name in ['slamslice', 'slamview']:
+            shutil.copy2(a.build / name, app / 'bin')
+        (app / 'lib').mkdir()
+        for line in subprocess.run(['ldd', a.build / 'slamslice'], check=True, capture_output=True, text=True).stdout.splitlines():
+            library = os.path.abspath(line.split('=>')[-1].split('(')[0].strip())
+            if '=>' in line and library.startswith(str(ROOT)):
+                shutil.copy2(library, app / 'lib' / line.split()[0])
         assert not any(q.suffix.lower() in ['.exe', '.dat', '.bin'] for q in app.rglob('*') if q.is_file())
         raw, state, fixtures = (work / n for n in ['raw', 'state', 'fixtures'])
         (raw / 'DAT').mkdir(parents=True)
@@ -113,11 +111,11 @@ def main():
         run(['/app/slamimport', '/raw/DAT', '/state/dangling'], ok=False)
         assert (state / 'dangling').is_symlink() and not (state / 'absent').exists()
 
-        menu = ['/app/bin/slamtilt', '--config', '/state/menu.json']
-        run([*menu, '--import', '/raw/DAT', '--frames', '1'])
-        config = read(state / 'menu.json')
+        menu = ['/app/bin/slamtilt-reborn', '--data', '/state', '--import-only']
+        run([*menu, '/raw/DAT'])
+        config = read(state / 'frontend.json')
         assert set(config['tables']) == set(TABLES)
-        snapshot = (state / 'menu.json').read_bytes()
+        snapshot = (state / 'frontend.json').read_bytes()
         initial_dirs = {str(q) for q in state.rglob('*-menu-data-*')}
         # A damaged table file never replaces that table's data; intact tables
         # are still imported. A damaged MAIN.DAT imports nothing.
@@ -125,34 +123,31 @@ def main():
             q = raw / 'DAT' / name
             original = q.read_bytes()
             q.write_bytes(bytes([original[0] ^ 1]) + original[1:])
-            before = read(state / 'menu.json')
+            before = read(state / 'frontend.json')
             dirs_before = {str(q) for q in state.rglob('*-menu-data-*')}
             if name == 'MAIN.DAT':
-                run([*menu, '--import', '/raw', '--frames', '1'], ok=False)
-                assert read(state / 'menu.json') == before
+                run([*menu, '/raw'], ok=False)
+                assert read(state / 'frontend.json') == before
                 assert {str(q) for q in state.rglob('*-menu-data-*')} == dirs_before
             else:
                 table = name[:-4].lower()
-                run([*menu, '--import', '/raw', '--frames', '1'])
-                after = read(state / 'menu.json')
+                run([*menu, '/raw'])
+                after = read(state / 'frontend.json')
                 assert after['tables'][table] == before['tables'][table], name
                 new_dirs = {str(q) for q in state.rglob('*-menu-data-*')} - dirs_before
                 assert new_dirs and not any(f'/{table}-menu-data-' in d for d in new_dirs), name
             q.write_bytes(original)
-        snapshot = (state / 'menu.json').read_bytes()
+        snapshot = (state / 'frontend.json').read_bytes()
         main_dat = raw / 'DAT/MAIN.DAT'
         original = main_dat.read_bytes()
         main_dat.unlink()
-        run([*menu, '--import', '/raw', '--frames', '1'], ok=False)
-        assert (state / 'menu.json').read_bytes() == snapshot
+        run([*menu, '/raw'], ok=False)
+        assert (state / 'frontend.json').read_bytes() == snapshot
         main_dat.write_bytes(original)
         for repeat in range(2):
-            run([*menu, '--exercise-all', '--child-frames', '16', '--trace', f'/state/cycle{repeat}.json'])
-            events = read(state / f'cycle{repeat}.json')['events']
-            assert events == [e for table in TABLES for e in
-                              [dict(event='launched', table=table),
-                               dict(event='returned', table=table, exit_code=0)]]
-        print('DAT-only isolated import, corruption rollback and four-child reload PASS', flush=True)
+            result = run(['/app/bin/slamtilt-reborn', '--data', '/state', '--check'])
+            assert result.stdout.splitlines() == [f'{table} (PC): ok' for table in TABLES], result.stdout
+        print('DAT-only isolated import, corruption rollback and play on all tables PASS', flush=True)
 
         cases = []
         for table in TABLES:
@@ -197,17 +192,13 @@ def main():
                       existing_prepared_caches_hidden=True, original_exe_present=False,
                       native_importer_sha256=sha(app / 'slamimport'), original_assets_bundled=False,
                       program_and_originals_readonly=True, empty_PATH=True, network_disabled=True,
-                      all_four_children_returned=True, reload_cycles=2,
+                      all_four_tables_played=True, reload_cycles=2,
                       rejection_cases=['wrong_mean', 'wrong_pirate', 'wrong_space', 'wrong_demon',
                                        'wrong_main', 'missing_main', 'existing_data', 'existing_empty', 'dangling_symlink'],
                       original_inputs_unchanged=True, cases=cases,
                       total_ticks=sum(c['ticks'] for c in cases),
                       whole_original_mean_trajectory_equivalence=False,
                       scope='Relocated asset-free program, fresh private state, DAT-only first import, actual native child reload and bounded legal replay. Checkout/home/corpus/caches hidden; no EXE copied or mounted. Mean compared to prior native regression, other tables to configured Original vectors/audio. No GPU/physical-input/listening/whole-table claim.')
-        if a.app:
-            archive = Path(str(a.app.resolve()) + '.tar.gz')
-            if archive.exists():
-                report['archive_sha256'] = sha(archive)
         a.report.write_text(json.dumps(report, indent=2) + '\n')
         success = True
         print('DAT-only import and all-four gameplay acceptance PASS', report['total_ticks'], flush=True)

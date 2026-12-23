@@ -65,10 +65,10 @@ def main():
     args = parser.parse_args()
     assert args.max_ticks is None or args.max_ticks > 0, '--max-ticks must be positive'
     build = args.build.resolve()
-    importer, menu, view = (build / n for n in ['slamimport', 'slamtilt', 'slamslice'])
+    importer, menu, view = (build / n for n in ['slamimport', 'slamtilt-reborn', 'slamslice'])
     if args.app:
         app = args.app.resolve()
-        importer, menu, view = app / 'slamimport', app / 'bin/slamtilt', app / 'bin/slamslice'
+        importer, menu, view = app / 'slamimport', app / 'bin/slamtilt-reborn', app / 'bin/slamslice'
     expected = dict((name.strip(), h) for h, name in
                     (line.split(maxsplit=1) for line in
                      (ROOT / 'packaging/mean-retail-data.sha256').read_text().splitlines()))
@@ -154,8 +154,8 @@ def main():
         missing.write_bytes(saved)
         assert not list(w.glob('.mean-import-*'))
 
-        config = w / 'menu.json'
-        run([menu, '--config', config, '--import', raw, '--frames', '1'])
+        config = w / 'player/frontend.json'
+        run([menu, '--data', config.parent, '--import-only', raw])
         selected = read(config)['tables']
         assert set(selected) == {'mean', 'pirate', 'space', 'demon'}
         assert {name: sha(Path(selected['mean']['data']) / name)
@@ -166,13 +166,9 @@ def main():
                     '--ro-bind', '/dev/null', str(RETAIL / 'SLAMTILT.EXE')]
         for original in [raw / 'SLAMTILT.EXE', RETAIL / 'SLAMTILT.EXE']:
             run(['/usr/bin/test', '-s', original], success=False)
-        cycle = w / 'cycle.json'
-        run([menu, '--config', config, '--exercise-all', '--child-frames', '40', '--trace', cycle])
-        events = read(cycle)['events']
-        assert events == [event for table in ['mean', 'pirate', 'space', 'demon'] for event in
-                          [dict(event='launched', table=table),
-                           dict(event='returned', table=table, exit_code=0)]]
-        print('Retail-only import, protection cases, all four menu children PASS', flush=True)
+        played = run([menu, '--data', config.parent, '--check']).stdout.splitlines()
+        assert played == [f'{table} (PC): ok' for table in ['mean', 'pirate', 'space', 'demon']], played
+        print('Retail-only import, protection cases, play on all four tables PASS', flush=True)
 
         # Mean runs the lifted original Retail code (slamslice). Compare the
         # imported context against the fresh Original reference play.
@@ -207,7 +203,7 @@ def main():
                       rejection_cases=['wrong_exe', 'wrong_mean', 'wrong_main', 'missing_main',
                                        'existing_data', 'existing_empty', 'dangling_symlink'],
                       retail_import_tables=['mean', 'pirate', 'space', 'demon'],
-                      all_four_children_returned=True, child_frames=40,
+                      all_four_tables_played=True,
                       gameplay_cases=gameplay, gameplay_ticks=sum(c['tick_count'] for c in gameplay),
                       finite_lifecycle_pass=not args.skip_components, whole_original_trajectory_equivalence=False,
                       minigame_finite_cases=0 if args.skip_components else 18,

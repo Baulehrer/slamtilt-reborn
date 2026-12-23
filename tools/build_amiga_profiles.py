@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate revision2 Amiga/native ABI fingerprints from ADFs, never Windows assets."""
+"""Generate revision 3 Amiga/native ABI fingerprints from ADFs, never Windows assets."""
 import argparse,hashlib,json,struct,subprocess,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -17,16 +17,16 @@ def main():
    words(runtime,recipe['runtime_words']);prefix=table+'-prepared/';out={n:files[n],'MAIN.DAT':files['MAIN.DAT'],prefix+'human-image.bin':image,prefix+'human-runtime.bin':runtime};recipe['input_sha256']={n:hashes[n],'MAIN.DAT':hashes['MAIN.DAT']}
    if 'summary'in recipe:
     summary=recipe['summary'];summary['dat_sha256']=hashes[n];summary['context_hashes'].update({'human-image.bin':sha(image),'human-runtime.bin':sha(runtime),'human-dat.bin':hashes[n]});out[prefix+'summary.json']=(json.dumps(summary,sort_keys=True,separators=(',',':'))+'\n').encode()
-   recipe['files_sha256']={n:sha(b)for n,b in out.items()};recipe['asset_source']='amiga';recipe['asset_revision']=2;recipe['gameplay_profile']='shared_native';(ROOT/'analysis/import'/('mean-original-amiga-v2-startup.json' if table=='mean' else f'{table}-amiga-v2-startup.json')).write_text(json.dumps(recipe,indent=2)+'\n')
+   recipe['files_sha256']={n:sha(b)for n,b in out.items()};recipe['asset_source']='amiga';recipe['asset_revision']=3;recipe['gameplay_profile']='shared_native';(ROOT/'analysis/import'/('mean-original-amiga-v3-startup.json' if table=='mean' else f'{table}-amiga-v3-startup.json')).write_text(json.dumps(recipe,indent=2)+'\n')
    if table=='pirate':pirate_image=sha(image)
   r=json.loads((ROOT/'analysis/import/mean-retail-startup.json').read_text());image=bytearray(r['image_size'])
   for src,dst,n in r['data_copies']:image[dst:dst+n]=engine[src:src+n]
   for o,old,new in r['pointer_fixups']:assert struct.unpack_from('<I',image,o)[0]==old;struct.pack_into('<I',image,o,new)
   start,n=r['lookup'];lookup=image[start:start+n];mini=image+bytearray(0x100000-len(image));words(mini,r['minigame_image']);runtime=bytearray(0x10000);words(runtime,r['minigame_runtime']);runtime[0x6000:0x6000+len(lookup)]=lookup;globals_=bytearray(160);words(globals_,r['engine_globals']);flippers=bytearray(108);words(flippers,r['flipper_state'])
   out={'MEAN.DAT':files['MEAN.DAT'],'MAIN.DAT':files['MAIN.DAT'],'mean-prepared/pe-data.bin':image,'mean-prepared/engine-globals.bin':globals_,'mean-prepared/flipper-state.bin':flippers,'mean-prepared/lookup.bin':lookup,'mean-minigame-prepared/image.bin':mini,'mean-minigame-prepared/runtime.bin':runtime}
-  (ROOT/'packaging/mean-amiga-v2-data.sha256').write_text(''.join(sha(b)+'  '+n+'\n'for n,b in out.items()))
-  text='#pragma once\n#include <string_view>\nnamespace slam {\ninline constexpr const char* native_amiga_v2_pirate_image_sha256="'+pirate_image+'";\ninline std::string_view amiga_v2_table_sha256(std::string_view id){\n'
+  (ROOT/'packaging/mean-amiga-v3-data.sha256').write_text(''.join(sha(b)+'  '+n+'\n'for n,b in out.items()))
+  text='#pragma once\n#include <string_view>\nnamespace slam {\ninline constexpr const char* native_amiga_v3_pirate_image_sha256="'+pirate_image+'";\ninline std::string_view amiga_v3_table_sha256(std::string_view id){\n'
   for t in ['mean','pirate','space','demon']:text+=' if(id=="'+t+'")return "'+hashes[t.upper()+'.DAT']+'";\n'
-  text+=' return {};\n}\n}\n';(ROOT/'src/assets/amiga_data_profiles_v2.h').write_text(text)
+  text+=' return {};\n}\n}\n';(ROOT/'src/assets/amiga_data_profiles_v3.h').write_text(text)
  print('Trusted Amiga profiles generated from ADFs only')
 if __name__=='__main__':main()

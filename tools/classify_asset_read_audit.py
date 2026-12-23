@@ -20,8 +20,10 @@ def main():
   for i in range(count):
    d=le(directory+i*4);target=offsets[i];width=le(d+4,2)*16;height=le(d+6,2);record=source_dir+be(raw,source_dir+(i+1)*4);sh=be(raw,record+6,2);size=width//8*height
    assert be(raw,record+4,2)*16==width and sh<=height
-   original=raw[record+12:record+12+width//8*sh]+bytes(width//8*(height-sh));assert dat[target:target+size]==original,(table,'lamp',i)
-   objects.append({'kind':'original_lamp_mask','index':i,'target':target,'size':size,'source':record+12,'sha256':sha(original)})
+   mask=record+10
+   while be(raw,mask,2)!=0xffff:mask+=10  # links to pictures drawn together with the lamp
+   mask+=2;original=raw[mask:mask+width//8*sh]+bytes(width//8*(height-sh));assert dat[target:target+size]==original,(table,'lamp',i)
+   objects.append({'kind':'original_lamp_mask','index':i,'target':target,'size':size,'source':mask,'sha256':sha(original)})
   sources={f.name.lower():f for f in (ROOT/'build/decoded/full/Flippers').iterdir()}
   for target,name in flippers:
    b=sources[name].read_bytes();width=be(b,6,2)*8;height=be(b,8,2);frames=be(b,14,2);pixels=bytearray()

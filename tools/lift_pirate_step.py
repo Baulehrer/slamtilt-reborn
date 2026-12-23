@@ -7,6 +7,7 @@ from capstone.x86 import X86_OP_IMM,X86_OP_MEM
 import lift_mean_flippers as g
 ROOT=Path(__file__).resolve().parents[1]
 SHA='185d5893c76f025caf5fd08f0aedd35d682123f6ac383b67ba21db0adf14e1c6'
+PARTS=12  # as in CMakeLists.txt
 
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--extra',type=lambda x:int(x,0),nargs='*',default=[]);a=p.parse_args()
@@ -21,6 +22,9 @@ def main():
                           0x405eec,0x405234,0x4071e0,0x4070bc,0x407b88,0x44f4d0,0x44f4c6,0x45021e,0x40bbac,
                           0x405d54,0x405de8,0x408ae0,0x407778,0x408da8,0x408674,0x40b0b4,0x40b2ec,0x405bb4,0x40bbec,
                           0x4061b4})  # Engine service +0x94: tracker channel period (Mean race minigame).
+ # Transitions of the display: two pictures joined through a mask (4075b8, 40762c, 4076c0) and the moving text of
+ # the options (407340 with 407274). They are called directly, but lie below the range of the gameplay.
+ a.extra=list(set(a.extra)|{0x407274,0x407340,0x4075b8,0x40762c,0x4076c0})
  for name in ('reborn-gameplay-boundary.json','demon-legal-boundary.json','demon-variants-boundary.json','demon-banks-boundary.json','demon-video-boundary.json','demon-final-boundary.json','demon-modes-boundary.json','demon-clock-boundary.json','demon-base-boundary.json','space-variants-boundary.json','space-mission-campaign-boundary.json','space-lane-kickback-boundary.json','space-mission-family-boundary.json','space-multiball-boundary.json','space-multiball-rewards-boundary.json','space-mode-family-boundary.json','space-planet-success-boundary.json','space-bigblam-boundary.json','space-base-rules-boundary.json','space-weapons-boundary.json','space-modes-boundary.json','demon-full-tick-boundary.json','space-full-tick-boundary.json','mean-full-tick-boundary.json','mean-minigame-boundary.json','pirate-full-tick-boundary.json','pirate-lifecycle-boundary.json','pirate-full-input-boundary.json','pirate-complete-game-boundary.json','pirate-adventure-boundary.json','pirate-modes-boundary.json','pirate-knife-boundary.json','pirate-multiball-boundary.json','pirate-multiball-campaign-boundary.json','pirate-magna-boundary.json','pirate-final-boundary.json','pirate-surplus-boundary.json','pirate-magna-eligibility-boundary.json','pirate-magna-keys-boundary.json','pirate-nudge-boundary.json','pirate-lock-matrix-boundary.json','pirate-legal-feedback-boundary.json','pirate-natural-croc-boundary.json','pirate-natural-plank-boundary.json','pirate-natural-feedback-boundary.json','pirate-plank-rope-boundary.json','pirate-plank-two-ropes-boundary.json','pirate-plank-nudge-boundary.json','pirate-mode-feedback-boundary.json','pirate-final-feedback-a-boundary.json','pirate-final-feedback-b-boundary.json','pirate-magnasaver-boundary.json','pirate-magna-capture-boundary.json','pirate-campaign-finite-boundary.json','pirate-campaign-magnets-boundary.json','pirate-plank-super-feedback-boundary.json'):
   boundary=ROOT/'analysis'/name
   if boundary.exists():
@@ -122,9 +126,16 @@ def main():
  code,_=g.generate(exe,SHA)
  code=code.replace('physics/flipper_lift.h','physics/pirate_step_lift.h').replace('FlipperLift','PirateStepLift').replace('flipper_','pirate_')
  code=re.sub(r'L([0-9a-f]+): ',lambda x:f'L{x[1]}: if(m.instruction_observer)m.instruction_observer(m,0x{x[1]}); ',code)
+ # Twelve parts of about the same size. CMake compiles each on its own with SLAM_PART; without it the file is complete.
+ at=re.search(r'^void pirate_[0-9a-f]+\(PirateStepLift &m\) \{',code,re.M).start()
+ body=code[at:].rstrip();assert body.endswith('}');body=body[:-1]  # the end of the namespace
+ blocks=re.split(r'^(?=void pirate_[0-9a-f]+\(PirateStepLift &m\) \{)',body,flags=re.M)[1:];groups=['']*PARTS
+ for block in sorted(blocks,key=lambda b:(-len(b),b)):groups[min(range(PARTS),key=lambda i:len(groups[i]))]+=block
+ code=code[:at]+''.join(f'#if !defined(SLAM_PART) || SLAM_PART == {i}\n{group}#endif\n' for i,group in enumerate(groups))+'}\n'
+ code+='#if !defined(SLAM_PART) || SLAM_PART == 0\n'
  code+='namespace slam {void PirateStepLift::call(std::uint32_t address){last_entry=address;if(call_observer)call_observer(*this,address);switch(address){\n'
  for root in sorted(definitions):code+=f'case {root}u:pirate_{root:x}(*this);return;\n'
- code+='default:external(address);return;}}}\n'
+ code+='default:external(address);return;}}}\n#endif\n'
  output=ROOT/'build/generated/pirate_step.cpp';output.parent.mkdir(parents=True,exist_ok=True);output.write_text(code)
  report={'build_sha256':SHA,'method':'Reachable CFG static C++ intermediate, fixed compiled instructions, no runtime decoder','roots':[hex(x) for x in sorted(definitions)],'instructions':sum(map(len,definitions.values())),'outside_calls':[hex(x) for x in sorted(outside)],'dynamic_sites':dynamic,'runtime_unsupported':'throws; no silent stubs'}
  (ROOT/'build/generated/pirate_step-map.json').write_text(json.dumps(report,indent=2)+'\n')

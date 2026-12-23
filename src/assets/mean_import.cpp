@@ -120,6 +120,8 @@ bool verify_mean_data(const fs::path& data,const fs::path& profile,std::string* 
   if(amiga_profile!=profile&&fs::is_regular_file(amiga_profile))profiles.push_back(amiga_profile);
   const auto amiga_v2_profile=profile.parent_path()/"mean-amiga-v2-data.sha256";
   if(amiga_v2_profile!=profile&&fs::is_regular_file(amiga_v2_profile))profiles.push_back(amiga_v2_profile);
+  const auto amiga_v3_profile=profile.parent_path()/"mean-amiga-v3-data.sha256";
+  if(amiga_v3_profile!=profile&&fs::is_regular_file(amiga_v3_profile))profiles.push_back(amiga_v3_profile);
   for(const auto& candidate:profiles) {
   try {
     const auto expected=hashes(candidate);
@@ -139,8 +141,8 @@ void import_mean(const fs::path& exe_path,const fs::path& dat,const fs::path& ou
   const auto build_sha=dat_only?std::string("185d5893c76f025caf5fd08f0aedd35d682123f6ac383b67ba21db0adf14e1c6"):sha256(exe);
   const bool retail=build_sha=="185d5893c76f025caf5fd08f0aedd35d682123f6ac383b67ba21db0adf14e1c6";
   const auto selected_recipe=retail?recipe_path.parent_path()/"mean-retail-startup.json":recipe_path;
-  const auto amiga_v2_profile=profile.parent_path()/"mean-amiga-v2-data.sha256";
-  const auto selected_profile=asset_source==AssetSource::AmigaAdf?(fs::is_regular_file(amiga_v2_profile)?amiga_v2_profile:profile.parent_path()/"mean-amiga-data.sha256"):retail?profile.parent_path()/"mean-retail-data.sha256":profile;
+  // Revision 3 of the Amiga files has the right masks for lamps with linked pictures.
+  const auto selected_profile=asset_source==AssetSource::AmigaAdf?profile.parent_path()/"mean-amiga-v3-data.sha256":retail?profile.parent_path()/"mean-retail-data.sha256":profile;
   const auto recipe=json::parse(read(selected_recipe));
   const auto expected=hashes(selected_profile);
   if(build_sha!=recipe.at("build_sha256")) throw std::runtime_error("Unsupported SLAMTILT.EXE revision; supported Windows Retail or Mean Demo required");
@@ -186,7 +188,7 @@ void import_mean(const fs::path& exe_path,const fs::path& dat,const fs::path& ou
   // Original Retail Mean context for the lifted original code (slamslice),
   // built exactly like the other Retail tables. Native files stay as fallback.
   if(retail) {
-    const auto original=recipe_path.parent_path()/(asset_source==AssetSource::AmigaAdf?"mean-original-amiga-v2-startup.json":dat_only?"mean-original-dat-startup.json":"mean-original-startup.json");
+    const auto original=recipe_path.parent_path()/(asset_source==AssetSource::AmigaAdf?"mean-original-amiga-v3-startup.json":dat_only?"mean-original-dat-startup.json":"mean-original-startup.json");
     if(fs::is_regular_file(original)) {
       const auto r=json::parse(read(original));
       if(!dat_only&&sha256(exe)!=r.at("build_sha256"))throw std::runtime_error("Unsupported Retail executable");
@@ -238,10 +240,7 @@ bool verify_retail_data(const fs::path& data,const fs::path& recipe_path,std::st
   name=recipe_path.filename().string();
   const auto v2_at=name.find("-retail-startup.json");
   if(v2_at!=std::string::npos){name.replace(v2_at,std::string("-retail-startup.json").size(),"-amiga-v2-startup.json");const auto v2=recipe_path.parent_path()/name;if(fs::is_regular_file(v2))recipes.push_back(v2);}
-  if(recipe_path.filename()=="demon-retail-startup.json"){
-    const auto v3=recipe_path.parent_path()/"demon-amiga-v3-startup.json";
-    if(fs::is_regular_file(v3))recipes.push_back(v3);
-  }
+  if(v2_at!=std::string::npos){name=recipe_path.filename().string();name.replace(v2_at,std::string("-retail-startup.json").size(),"-amiga-v3-startup.json");const auto v3=recipe_path.parent_path()/name;if(fs::is_regular_file(v3))recipes.push_back(v3);}
   for(const auto& candidate:recipes) {
   try {
     const auto recipe=json::parse(read(candidate));
@@ -265,11 +264,7 @@ void import_retail(const fs::path& exe_path,const fs::path& dat,const fs::path& 
   if(dat_only){auto name=selected_recipe.filename().string();const auto at=name.find("-retail-startup.json");if(at==std::string::npos)throw std::runtime_error("Missing native DAT import recipe");name.replace(at,std::string("-retail-startup.json").size(),asset_source==AssetSource::AmigaAdf?"-amiga-startup.json":"-dat-startup.json");selected_recipe=selected_recipe.parent_path()/name;}
   if(dat_only&&asset_source==AssetSource::AmigaAdf){
     auto name=selected_recipe.filename().string();const auto pos=name.find("-amiga-startup.json");
-    if(pos!=std::string::npos){name.replace(pos,std::string("-amiga-startup.json").size(),"-amiga-v2-startup.json");const auto v2=selected_recipe.parent_path()/name;if(fs::is_regular_file(v2))selected_recipe=v2;}
-  }
-  if(asset_source==AssetSource::AmigaAdf&&selected_recipe.filename()=="demon-amiga-v2-startup.json"){
-    const auto v3=selected_recipe.parent_path()/"demon-amiga-v3-startup.json";
-    if(fs::is_regular_file(v3))selected_recipe=v3;
+    if(pos!=std::string::npos){name.replace(pos,std::string("-amiga-startup.json").size(),"-amiga-v3-startup.json");selected_recipe=selected_recipe.parent_path()/name;}
   }
   const auto recipe=json::parse(read(selected_recipe));
   const auto table=recipe.at("table").get<std::string>();

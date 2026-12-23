@@ -323,10 +323,33 @@ Scan scan(const std::vector<fs::path> &selection, const Limits &limits) {
       result.problems.push_back(display(p) + ": not found");
     }
   }
+  std::error_code ec;
+  // A cue sheet stands for its data track, also when the pair was renamed and the name inside is an old one.
+  for (std::size_t i = 0, count = files.size(); i < count; ++i) {
+    const auto sheet = files[i];
+    if (lower(sheet.extension().string()) != ".cue") continue;
+    std::vector<fs::path> tracks;
+    std::ifstream input(sheet);
+    std::string line;
+    if (std::getline(input, line)) {
+      const auto from = line.find('"'), to = line.rfind('"');
+      if (from != std::string::npos && to > from)
+        tracks.push_back(sheet.parent_path() / fs::path(line.substr(from + 1, to - from - 1)).filename());
+    }
+    for (const auto *extension : {".bin", ".BIN", ".img", ".IMG", ".iso", ".ISO"})
+      tracks.push_back(fs::path(sheet).replace_extension(extension));
+    const auto track = std::find_if(tracks.begin(), tracks.end(), [&](const auto &p) { return fs::is_regular_file(p, ec); });
+    if (track == tracks.end()) {
+      result.problems.push_back(display(sheet.filename()) + ": the image file (BIN) is missing next to it");
+      continue;
+    }
+    if (std::none_of(files.begin(), files.end(), [&](const auto &p) { return fs::equivalent(p, *track, ec); }))
+      files.push_back(*track);
+  }
   for (const auto &p : files) {
     const auto name = p.filename().string();
     if (!wanted(name)) continue;
-    if (lower(p.extension().string()) == ".cue") continue; // The data track file is read directly.
+    if (lower(p.extension().string()) == ".cue") continue; // Its data track is read instead.
     try {
       walker.count();
       // CD images and archives may be large; game files are small.

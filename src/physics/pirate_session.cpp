@@ -2,6 +2,7 @@
 #include "assets/native_data_profiles.h"
 #include "assets/amiga_data_profiles.h"
 #include "assets/amiga_data_profiles_v2.h"
+#include "assets/amiga_data_profiles_v3.h"
 #include "core/sha256.h"
 #include "core/retail_music_start.h"
 #include <algorithm>
@@ -9,12 +10,12 @@
 namespace slam {
 namespace {
 std::vector<std::uint8_t> read(const std::filesystem::path& path,
-                              const char* expected,const char* alternate=nullptr,const char* amiga=nullptr,const char* upgraded=nullptr) {
+                              const char* expected,const char* alternate=nullptr,const char* amiga=nullptr,const char* upgraded=nullptr,const char* latest=nullptr) {
   std::ifstream file(path,std::ios::binary);
   if(!file)throw std::runtime_error("Missing Pirate input: "+path.string());
   std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(file),{}};
   const auto hash=sha256(bytes);
-  if(hash!=expected&&(!alternate||hash!=alternate)&&(!amiga||hash!=amiga)&&(!upgraded||hash!=upgraded))throw std::runtime_error("Unsupported Pirate input: "+path.string());
+  if(hash!=expected&&(!alternate||hash!=alternate)&&(!amiga||hash!=amiga)&&(!upgraded||hash!=upgraded)&&(!latest||hash!=latest))throw std::runtime_error("Unsupported Pirate input: "+path.string());
   return bytes;
 }
 std::uint32_t word(const std::vector<std::uint8_t>& bytes,unsigned offset,unsigned n=4) {
@@ -30,7 +31,7 @@ PirateSession::PirateSession(const std::filesystem::path& prepared,
   // pirate_human_oracle.py's isolated context. Both identities are pinned.
   initial_image_=read(prepared/"human-image.bin",mode_==PirateTickMode::Full?"5c112a970a16ab4d768201c98b2838f2200bc4996de719db8477e3f42fbf0379":"c4498aa71402c87b34a5748b757ee28baf29bb3d9783538a0607d21b5fd8fdfa",mode_==PirateTickMode::Full?native_pirate_image_sha256:nullptr,mode_==PirateTickMode::Full?native_amiga_pirate_image_sha256:nullptr,mode_==PirateTickMode::Full?native_amiga_v2_pirate_image_sha256:nullptr);
   initial_runtime_=read(prepared/"human-runtime.bin",mode_==PirateTickMode::Full?"0ddf844045e1e69ac9c949a638f83601901720a6ad2b057d18c861b2013dbca5":"abd07b3aa0048a5238d02ca07caf75156abf0272d6108f60b546017da92d5450");
-  initial_dat_=read(dat,"6050b576678ec9b1878c203c057089b1c2499cdfd4a1ebdd7220f9d665fac7d6",amiga_table_sha256("pirate").data(),amiga_v2_table_sha256("pirate").data());
+  initial_dat_=read(dat,"6050b576678ec9b1878c203c057089b1c2499cdfd4a1ebdd7220f9d665fac7d6",amiga_table_sha256("pirate").data(),amiga_v2_table_sha256("pirate").data(),amiga_v3_table_sha256("pirate").data());
   reset();
 }
 void PirateSession::reset() {

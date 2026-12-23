@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 — not released yet
+
+- **One window for everything.** Start menu, menu during play (Esc or Start), import, options and all four tables now belong to one program, `slamtilt-reborn`. It shares its menus with the other Reborn ports. Settings, imported tables, records and statistics of earlier versions are kept.
+- **Five looks** for the picture: Original, Retro, Retro Plus, Enhanced and Enhanced Plus, with adjustable glow. F10 changes them during play.
+- **Widescreen:** table and display side by side use the whole width of a 16:9 screen.
+- **Fix: crash in Night of the Demon** with "Unsupported Pirate call 0x40762c" when certain transitions of the display started. All of these transitions are included now and were compared with the original program.
+- **Fix: white spots with Amiga data** on some lamps of Mean Machines, The Pirate and Ace of Space. Import the disks again to get rid of them; older imports keep working.
+- **Fix: CUE files** also work if the image file beside them was renamed.
+- A flipper held while a game ends no longer sticks.
+
 ## 1.8.1 — 2026-11-29
 
 - **Fix: Mean Machines crashed during play** with "Unsupported Pirate call 0x41c82c" as soon as certain DMD animations started. The cause was a gap in the translated original code: display callbacks that the original hands to its display service were never translated. All 60 such callbacks (46 Mean, 8 Night of the Demon, 6 Ace of Space) are now included, so these tables no longer stop at a rarely seen animation.

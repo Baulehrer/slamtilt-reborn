@@ -55,7 +55,10 @@ void lamps(const Table&t,const Bytes& raw,Bytes& target,unsigned section){
   const auto offset=t.lamp_offsets[i],row=width/8;
   if(offset>target.size()||std::size_t(row)*height>target.size()-offset)throw std::runtime_error("Amiga lamp target outside native asset layout");
   std::fill_n(target.begin()+offset,std::size_t(row)*height,0);
-  copy(raw,record+12,target,offset,std::size_t(row)*source_height);
+  // From +10 on: links to pictures drawn together with the lamp, ten bytes each, closed by ffff. The mask follows.
+  auto mask=record+10;
+  for(unsigned links=0;be16(raw,mask)!=0xffff;mask+=10)if(++links>16)throw std::runtime_error("Unsupported Amiga lamp links");
+  copy(raw,mask+2,target,offset,std::size_t(row)*source_height);
  }
 }
 }

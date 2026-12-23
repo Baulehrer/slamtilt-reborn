@@ -37,7 +37,7 @@ Adapted Original tracker and native libxmp period fields can now be compared acr
 
 ## STIM replay timing — 2026-10-31
 
-`prepare_stim_libxmp.py` creates a pinned private libxmp copy with STIM-only floor sampling, note-period preservation and Original-style integer frequency division. Native and platform builds can use the patched library without changing unrelated formats. [Build instructions](building.md), [Original comparison](verification/stim-original-quality-2026-10-31.json).
+`prepare_stim_libxmp.py` creates a pinned private libxmp copy with STIM-only floor sampling, note-period preservation and Original-style integer frequency division. Native and platform builds can use the patched library without changing unrelated formats. [Build instructions](BUILDING.md), [Original comparison](verification/stim-original-quality-2026-10-31.json).
 
 ## Tracker experiment — 2026-10-31
 

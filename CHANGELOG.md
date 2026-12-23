@@ -5,6 +5,9 @@
 - **One window for everything.** Start menu, menu during play (Esc or Start), import, options and all four tables now belong to one program, `slamtilt-reborn`. It shares its menus with the other Reborn ports. Settings, imported tables, records and statistics of earlier versions are kept.
 - **Five looks** for the picture: Original, Retro, Retro Plus, Enhanced and Enhanced Plus, with adjustable glow. F10 changes them during play.
 - **Widescreen:** table and display side by side use the whole width of a 16:9 screen.
+- **Packages:** one program with everything built in, now also for macOS (preview). Start scripts with `--config FILE` keep working.
+- **Browser version:** the same menus as everywhere, also in Firefox. The original files have to be imported once more.
+- **Fix: display with Amiga data** has its amber colour. In Ace of Space it was one magenta area, on the other tables it had wrong colours.
 - **Fix: crash in Night of the Demon** with "Unsupported Pirate call 0x40762c" when certain transitions of the display started. All of these transitions are included now and were compared with the original program.
 - **Fix: white spots with Amiga data** on some lamps of Mean Machines, The Pirate and Ace of Space. Import the disks again to get rid of them; older imports keep working.
 - **Fix: CUE files** also work if the image file beside them was renamed.

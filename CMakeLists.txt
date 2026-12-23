@@ -1029,8 +1029,8 @@ endif()
 # The program for players.
 add_library(slamtable src/app/table.cpp src/app/controls.cpp)
 target_compile_features(slamtable PUBLIC cxx_std_20)
-target_link_libraries(slamtable PUBLIC pirate_session pirate_step_lift pirate_highscores SDL3::SDL3
-  PRIVATE slamassets slamimportlib nlohmann_json::nlohmann_json)
+target_link_libraries(slamtable PUBLIC pirate_session pirate_step_lift pirate_highscores SDL3::SDL3 nlohmann_json::nlohmann_json
+  PRIVATE slamassets slamimportlib)
 target_compile_options(slamtable PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(table_app_probe tests/table_app_probe.cpp)
 target_link_libraries(table_app_probe PRIVATE slamtable slamimportlib nlohmann_json::nlohmann_json)
@@ -1068,7 +1068,7 @@ set(_slam_embedded ${_slam_recipes} "${CMAKE_SOURCE_DIR}/analysis/table-profiles
 list(TRANSFORM _slam_embedded REPLACE "^(.*/)([^/]+)$" "\\1\\2@/data/\\2")
 file(GLOB _slam_licenses "${CMAKE_SOURCE_DIR}/LICENSES/*")
 reborn_package(slamtilt-reborn NAME "Slamtilt Reborn" SUMMARY "The four pinball tables of Slam Tilt, for the computers of today"
-  ICONS packaging/icons LICENSES ${_slam_licenses} WEB_STORE /libsdl WEB_FILES ${_slam_embedded})
+  ICONS packaging/icons LICENSES LICENSE ${_slam_licenses} WEB_STORE /libsdl WEB_FILES ${_slam_embedded})
 if(NOT EMSCRIPTEN)
   install(FILES ${_slam_recipes} analysis/table-profiles.json DESTINATION "${_slam_data}" COMPONENT Game)
 endif()

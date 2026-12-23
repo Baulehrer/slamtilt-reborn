@@ -13,11 +13,25 @@ build/static/slamtilt-reborn
 
 With `REBORN_STATIC` CMake downloads SDL, libxmp, libarchive and nlohmann/json in fixed versions, checks them and builds
 them into the program. libxmp gets the changes in `patches/` for the music of Slam Tilt.
-`cmake --build build/static --target package-files` writes the packages for this system to `build/static/packages`; the
-kit describes what they need.
-
 The rules of the tables are in `build/generated`: C++ made from the original program. These files are sources and belong
 to the repository. Compiling them takes the processor about seven minutes in all, spread over its cores.
+
+## Packages
+
+```sh
+cmake --build build/static --target package-files
+```
+
+writes the packages for this system to `build/static/packages`. The packages on the releases page are made by GitHub, see
+[packages.yml](../.github/workflows/packages.yml): Linux in Ubuntu 22.04, Windows with MinGW in Debian 12, macOS on a Mac,
+the browser version with Emscripten. The same script works at home in a container:
+
+```sh
+sh ../reborn-kit/packaging/build.sh linux
+```
+
+A tag like `v2.0.0` prepares a release as a draft, with the text of that version from [CHANGELOG.md](../CHANGELOG.md).
+For Batocera and arcade cabinets see [packaging/batocera](../packaging/batocera/README.md).
 
 ## For development
 

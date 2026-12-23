@@ -1,18 +1,18 @@
 # Slamtilt Reborn
 
-Neo-90s Premium main menu and options, optional Classic menu, four playable tables. Combined Debian12-built package: `build/compat/releases/slamtilt-reborn-linux-x86_64-rc3.tar.gz`; launch `./slamtilt-reborn`. All four tables import from supported Windows DAT files only: no EXE is needed, even on first import. See [required data](docs/dat-only-import.md), [release and controls](docs/reborn-release.md), [review](docs/reborn-review.md) and [playtest scope](docs/reborn-playtest.md).
+Neo-90s Premium main menu and options, optional Classic menu, four playable tables. Combined Debian12-built package: `build/compat/releases/slamtilt-reborn-linux-x86_64-rc3.tar.gz`; launch `./slamtilt-reborn`. All four tables import from supported Windows DAT files only: no EXE is needed, even on first import. See [required data](dat-only-import.md), [release and controls](reborn-release.md), [review](reborn-review.md) and [playtest scope](reborn-playtest.md).
 
-**Start all four tables:** `tools/slamtilt-reborn` (`tools/slamtilt` stays compatible). Original menu art, keyboard/mouse table selection, shared options and F2 data import. In a table: F10 or Options → Main Menu returns to selection. Standalone bundle: `build/releases/slamtilt-four-tables-064.tar.gz`. See [shared frontend](docs/frontend.md).
+**Start all four tables:** `tools/slamtilt-reborn` (`tools/slamtilt` stays compatible). Original menu art, keyboard/mouse table selection, shared options and F2 data import. In a table: F10 or Options → Main Menu returns to selection. Standalone bundle: `build/releases/slamtilt-four-tables-064.tar.gz`. See [shared frontend](frontend.md).
 
-C++17, SDL3 and CMake. Mean has native ball physics, collision, flippers, finite single-player games, rules, DMD and audio. Complete table equivalence is still under verification; see [remaining work](analysis/mean-completion.json). Four original Windows/Amiga playfields are supported.
+C++17, SDL3 and CMake. Mean has native ball physics, collision, flippers, finite single-player games, rules, DMD and audio. Complete table equivalence is still under verification; see [remaining work](../analysis/mean-completion.json). Four original Windows/Amiga playfields are supported.
 
-The Pirate now has a playable single-player Linux RC: `build/compat/releases/slamtilt-pirate-rc1/slampirate`. First start imports your own supported Windows Retail data through the native folder chooser. Shift controls flippers, Enter launches, Left Ctrl uses the earned Magnasaver, and Escape opens options. The program archive contains no original assets. See [Pirate release](docs/pirate-release.md) and the [bounded rule acceptance map](analysis/pirate-completion-contract.json).
+The Pirate now has a playable single-player Linux RC: `build/compat/releases/slamtilt-pirate-rc1/slampirate`. First start imports your own supported Windows Retail data through the native folder chooser. Shift controls flippers, Enter launches, Left Ctrl uses the earned Magnasaver, and Escape opens options. The program archive contains no original assets. See [Pirate release](pirate-release.md) and the [bounded rule acceptance map](../analysis/pirate-completion-contract.json).
 
-Ace of Space now has a playable Linux RC1: `build/compat/releases/space-private-053/play-space --fullscreen` starts the prepared local game. The asset-free `slamtilt-space-rc1.tar.gz` imports your supported Windows Retail data natively. Shift controls flippers, Enter launches, Left/Right Ctrl invoke loop direction/Magnasaver, Escape opens display/shader/audio/controls options. All24 handbook contracts have bounded evidence; isolated package, Debian12 and real-time GPU/audio acceptance pass. See [Space release](docs/space-release.md). `tools/slamspace` remains the development launcher.
+Ace of Space now has a playable Linux RC1: `build/compat/releases/space-private-053/play-space --fullscreen` starts the prepared local game. The asset-free `slamtilt-space-rc1.tar.gz` imports your supported Windows Retail data natively. Shift controls flippers, Enter launches, Left/Right Ctrl invoke loop direction/Magnasaver, Escape opens display/shader/audio/controls options. All24 handbook contracts have bounded evidence; isolated package, Debian12 and real-time GPU/audio acceptance pass. See [Space release](space-release.md). `tools/slamspace` remains the development launcher.
 
-Night of the Demon RC1: `build/compat/releases/slamtilt-demon-rc1/slamdemon`. Native Retail data selection/import, fullscreen/shader/DMD options and audio are included. Shift controls flippers, Enter launches, Escape opens options. Twenty bounded handbook contracts cover36 Original-backed fixtures; the archive contains no original assets. See [Demon release](docs/demon-release.md) and [completion contract](analysis/demon-completion-contract.json).
+Night of the Demon RC1: `build/compat/releases/slamtilt-demon-rc1/slamdemon`. Native Retail data selection/import, fullscreen/shader/DMD options and audio are included. Shift controls flippers, Enter launches, Escape opens options. Twenty bounded handbook contracts cover36 Original-backed fixtures; the archive contains no original assets. See [Demon release](demon-release.md) and [completion contract](../analysis/demon-completion-contract.json).
 
-The local relocatable Linux RC starts with `build/releases/mean-private-data/play-mean`. Program and private data are separate; see [release packaging](docs/release.md).
+The local relocatable Linux RC starts with `build/releases/mean-private-data/play-mean`. Program and private data are separate; see [release packaging](release.md).
 
 Start the prepared local game with `tools/slamplay`. Escape opens persistent options: desktop/exclusive fullscreen, resolution, aspect ratio, zoom, filtering, controls, music/SFX levels and DMD placement/colors. Default DMD placement is above the table, using original amber colors. Select overlay and drag the DMD while options are open. Default controls: Shift flippers, Enter launch/Mode Lock, Alt/Space nudge, R new game.
 
@@ -20,7 +20,7 @@ The arcade menu groups options into Display, Visual Effects, DMD, Audio and Cont
 Six shader presets range from Original/Clean HD to Neon Arcade and CRT Deluxe;
 Soft Glow is the default. Hold V in the menu to preview the table. Apply saves,
 Cancel restores. GPU effects use optional SDL >=3.4/Vulkan and `glslc` at build time;
-the classic SDL renderer remains available. See [presentation](docs/presentation.md)
+the classic SDL renderer remains available. See [presentation](presentation.md)
 for controls, dependencies and verification commands.
 
 Natural Pit Stop full65M route: `tools/slamplay --natural-mode-preview pit-stop` (includes two right nudges).
@@ -44,7 +44,7 @@ tools/slamview 'build/corpus/win95/_dokumente/Slam_Tilt_Win_RIP_EN/Game Files/SL
 
 Use your original DAT directly, or extract corpus archives with `python tools/corpus_extract.py` (7z and `amitools` in `build/venv` required for ADFs). Amiga: `python tools/slamdecode.py ORIGINAL/Mean.Raw build/Mean.Raw`, then `tools/slamview build/Mean.Raw --amiga`. Up/Down or wheel scroll; Home/End jump; Escape quits. `--export image.bmp` exports a full table. No original assets belong in the source tree; user corpus and generated files are ignored.
 
-Start with [ARCHITECTURE](docs/ARCHITECTURE.md), [STATUS](docs/STATUS.md), [formats](docs/file-formats.md), [evidence](docs/EVIDENCE.md) and [verification](docs/verification.md). Machine map: [analysis/map.json](analysis/map.json).
+Start with [ARCHITECTURE](ARCHITECTURE.md), [STATUS](STATUS.md), [formats](file-formats.md), [evidence](EVIDENCE.md) and [verification](verification.md). Machine map: [analysis/map.json](../analysis/map.json).
 
 # Slamtilt-Corpus
 

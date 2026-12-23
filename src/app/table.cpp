@@ -279,6 +279,7 @@ std::vector<Score> scores_of(const PirateHighscores::Records &records) {
 }
 
 struct Table::Art {
+  AssetSource source{};
   TableImage table;
   std::vector<std::uint32_t> background;
   std::vector<FlipperFrames> flippers;
@@ -303,6 +304,7 @@ Table::Table(const fs::path &profiles, const std::string &id, AssetSource source
   else
     machine_ = std::make_unique<Keyboard>(definition, dat, prepared);
   Art &art = *art_;
+  art.source = source;
   art.table = load_windows_table(dat);
   art.flippers = load_table_flippers(dat, definition, art.table);
   art.flipper_profiles = table_flipper_sprite_profiles(definition);
@@ -450,6 +452,11 @@ const std::array<std::uint8_t, Table::dmd_width * Table::dmd_height> &Table::dmd
   return dmd_;
 }
 std::uint32_t Table::dmd_colour(unsigned level) const {
+  // The PC palettes reserve four places for the display. In the Amiga palettes these hold other colours of the
+  // table (or a marker, in Ace of Space), so Amiga tables get the amber that all four PC tables have there.
+  static constexpr std::array<std::uint32_t, 4> amber{0xFF2E2000, 0xFF745100, 0xFFB88500, 0xFFFFBF00};
+  if (art_->source == AssetSource::AmigaAdf)
+    return amber.at(level);
   return colour(&art_->table.palette_rgba[std::size_t(machine_->dmd_palette().at(level)) * 4]);
 }
 

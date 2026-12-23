@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,9 +57,13 @@ def main():
         subprocess.run(['patch','--dry-run','--reverse','--batch','-p1','-i',str(patch)],cwd=output,check=True,stdout=subprocess.DEVNULL)
         return
     output.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, output, ignore=shutil.ignore_patterns('.git'))
-    subprocess.run(['patch','--batch','-p1','-i',str(patch)],cwd=output,check=True)
-    marker.write_text(json.dumps(manifest,indent=2)+'\n')
+    # Under a name of its own until it is complete, so that a failed run leaves nothing in the way of the next one.
+    with tempfile.TemporaryDirectory(prefix=output.name+'-', dir=output.parent) as folder:
+        tree = Path(folder)/'tree'
+        shutil.copytree(source, tree, ignore=shutil.ignore_patterns('.git'))
+        subprocess.run(['patch','--batch','-p1','-i',str(patch)],cwd=tree,check=True)
+        (tree/marker.name).write_text(json.dumps(manifest,indent=2)+'\n')
+        tree.rename(output)
 
 
 if __name__ == '__main__':

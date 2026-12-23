@@ -46,7 +46,8 @@ if(NOT SLAM_ARCHIVE_PREFIX)
       get_filename_component(_toolchain "${CMAKE_TOOLCHAIN_FILE}" ABSOLUTE)
     endif()
     message(STATUS "Building the archive libraries")
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "SLAM_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}" "SLAM_OSX_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "CMAKE_GENERATOR=${CMAKE_GENERATOR}"
+        "SLAM_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}" "SLAM_OSX_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
         sh "${PROJECT_SOURCE_DIR}/packaging/build-archive-deps.sh" "${_archive}" "${_archive}/work" "${_archive}/prefix" ${_toolchain}
       OUTPUT_FILE "${_archive}/build.log" ERROR_FILE "${_archive}/build.log" RESULT_VARIABLE _result)
     if(NOT _result EQUAL 0)

@@ -54,6 +54,8 @@ int main(int argc, char **argv) {
         check = true;
       else if (name == "--data")
         options.folder = path_of(value());
+      else if (name == "--config") // up to version 1.8 the name of frontend.json in this folder
+        options.folder = path_of(value()).parent_path();
       else if (name == "--table") {
         options.table = value();
         if (options.table != "mean" && options.table != "pirate" && options.table != "space" && options.table != "demon")

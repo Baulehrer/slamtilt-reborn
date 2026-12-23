@@ -58,6 +58,7 @@ def main():
         # What a package contains, and beside it the developer programs for the comparison.
         subprocess.run(['cmake', '--install', a.build, '--component', 'Game', '--prefix', app], check=True, capture_output=True)
         shutil.copy2(a.build / 'slamimport', app)
+        (app / 'share/slamtilt').symlink_to('slamtilt-reborn')  # where the developer programs look
         for name in ['slamslice', 'slamview']:
             shutil.copy2(a.build / name, app / 'bin')
         (app / 'lib').mkdir()

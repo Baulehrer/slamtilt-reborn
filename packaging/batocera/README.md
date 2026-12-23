@@ -1,51 +1,17 @@
-# Batocera / Raspberry Pi ARM64 preview
+# Batocera
 
-Use a **64-bit** Batocera installation. Extract the ARM64 runtime to
-`/userdata/system/slamtilt-reborn-linux-aarch64`, copy `Slamtilt-Reborn.sh` to
-`/userdata/roms/ports/`, make it executable, and refresh the game list.
+For a 64-bit Batocera on a PC or a Raspberry Pi 4 or 5. This is a preview for the Raspberry Pi: the program runs in an
+emulated ARM system, but nobody has tested it on the board yet.
 
-For keyboard-free first import, create `/userdata/roms/ports/slamtilt-data` and
-put your original `MAIN.DAT` plus the table DATs there, or all five supported
-retail v1.224 DLM ADFs. The launcher performs one native import, then opens the
-menu. No Python, Wine, emulator or EXE is required by this launcher. The data
-folder is not supplied with the port.
+1. Extract `Slamtilt-Reborn-linux-x86_64.tar.xz` or `Slamtilt-Reborn-linux-arm64.tar.xz` and rename the folder to
+   `/userdata/system/slamtilt-reborn`.
+2. Copy `Slamtilt-Reborn.sh` to `/userdata/roms/ports/` and make it executable.
+3. Put your original files into `/userdata/roms/ports/slamtilt-data`: `MAIN.DAT` and the files of the tables, or the
+   five disks of the Amiga version 1.224.
+4. Refresh the list of games and start Slamtilt from the Ports.
 
-Settings, imported data and highscores remain in `/userdata/saves/SlamTiltNative/SlamTilt`.
-An import marker next to `frontend.json` prevents repeated copies. Existing
-nonempty frontend configurations, including partial table collections, are
-preserved when no launcher marker exists; the native frontend validates them. A failed
-import writes no marker and is retried next time. To deliberately refresh data,
-set `SLAMTILT_REIMPORT=1`, or change `SLAMTILT_DATA` when a launcher marker
-exists. Deleting or emptying
-`frontend.json` also causes a new import. Corrupt/incomplete configurations are
-not parsed or silently replaced by this shell script; use the explicit refresh
-setting after reviewing the native frontend warning. With no data folder, the menu opens
-normally and can still import through its existing data picker.
+The first start imports the files. Settings and scores are in `/userdata/saves/SlamTiltNative/SlamTilt`. To import
+again, start once with `SLAMTILT_REIMPORT=1`. Mappings for unusual gamepads belong into `gamecontrollerdb.txt` in the
+folder of the program.
 
-Default controls: **LB/RB** flippers, **South/A** launch, **Start** options,
-**Back/Select** table menu, and D-pad/stick menu navigation. **RT** is a pull-and-
-release launch gesture using the original digital launch force, not a newly
-invented variable-strength physics model. Action buttons can be rebound in the
-native Controls options. Release held controls after reconnecting or closing a
-modal menu before they become active again. In menus, **West/X** switches the
-PC/Amiga source, **North/Y** opens the native data picker, and **LB/RB** change
-options categories. External desktop folder dialogs may still need a keyboard;
-the data-folder bootstrap avoids them on Batocera.
-
-Recognized SDL gamepads use the port's native mapping. The launcher preserves
-Batocera's existing `SDL_GAMECONTROLLERCONFIG`/`SDL_GAMECONTROLLERCONFIG_FILE`.
-Optional additional SDL mappings can be stored in
-`/userdata/system/configs/slamtilt/gamecontrollerdb.txt`, or in the runtime
-folder as `gamecontrollerdb.txt`. `SLAMTILT_GAMEPAD_DB` explicitly overrides that
-file selection. No controller XML or pad2key layer is generated; duplicate
-keyboard emulation can otherwise trigger actions twice.
-
-Overrides: `SLAMTILT_HOME`, `SLAMTILT_DATA` (empty disables automatic import),
-`SLAMTILT_CONFIG`, `SLAMTILT_GAMEPAD_DB`, `SLAMTILT_REIMPORT`; normal XDG variables
-are respected. Arguments passed to the launcher reach the interactive game. A native `--config`
-override also controls the first-import destination; an explicit `--import`
-bypasses automatic preflight and is handled directly by the native frontend.
-
-This remains a preview. QEMU can validate ARM code and virtual input, not a
-physical Pi's graphics, ALSA output, Bluetooth latency, controller mappings or
-Batocera board image. Those hardware checks remain open.
+`CABINET.md` describes a pinball cabinet with a second screen for the display.

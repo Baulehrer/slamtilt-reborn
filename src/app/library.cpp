@@ -29,7 +29,7 @@ std::string utf8(const fs::path &path) {
 fs::path installed_files() {
   const char *base = SDL_GetBasePath();
   const fs::path here = base ? path_of(base) : fs::path();
-  for (const auto &candidate : {here / "share/slamtilt", here / ".." / "share/slamtilt", here / "slamtilt"})
+  for (const auto &candidate : {here / "data", here / ".." / "share/slamtilt-reborn"})
     if (fs::exists(candidate / "table-profiles.json"))
       return fs::weakly_canonical(candidate);
   return {};

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 — not released yet
+## 2.0.0 — 2026-12-24
 
 - **One window for everything.** Start menu, menu during play (Esc or Start), import, options and all four tables now belong to one program, `slamtilt-reborn`. It shares its menus with the other Reborn ports. Settings, imported tables, records and statistics of earlier versions are kept.
 - **Five looks** for the picture: Original, Retro, Retro Plus, Enhanced and Enhanced Plus, with adjustable glow. F10 changes them during play.

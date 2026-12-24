@@ -51,6 +51,7 @@ if(NOT SLAM_ARCHIVE_PREFIX)
         sh "${PROJECT_SOURCE_DIR}/packaging/build-archive-deps.sh" "${_archive}" "${_archive}/work" "${_archive}/prefix" ${_toolchain}
       OUTPUT_FILE "${_archive}/build.log" ERROR_FILE "${_archive}/build.log" RESULT_VARIABLE _result)
     if(NOT _result EQUAL 0)
+      execute_process(COMMAND tail -n 60 "${_archive}/build.log")
       message(FATAL_ERROR "The archive libraries could not be built, see ${_archive}/build.log")
     endif()
   endif()

@@ -22,9 +22,10 @@ cmake --build "$work/zlib-build" -j "$jobs" --target zlibstatic
 mkdir -p "$prefix/lib" "$prefix/include"
 cp "$work/zlib-1.3.1/zlib.h" "$work/zlib-build/zconf.h" "$prefix/include/"
 cp "$(find "$work/zlib-build" -maxdepth 1 \( -name 'libz.a' -o -name 'libzlibstatic.a' -o -name 'zlibstatic.lib' -o -name 'libzs.a' \) | head -1)" "$prefix/lib/libz.a"
+# No translations: a Mac may have the library for them for its own processor only. Until xz 5.6 the option is ENABLE_NLS.
 $cmake_cmd -S "$work/xz-5.6.3" -B "$work/xz-build" $tc $common -DXZ_TOOL_XZ=OFF -DXZ_TOOL_XZDEC=OFF \
   -DXZ_TOOL_LZMADEC=OFF -DXZ_TOOL_LZMAINFO=OFF -DXZ_TOOL_SCRIPTS=OFF -DXZ_TOOL_SYMLINKS=OFF \
-  -DXZ_NLS=OFF -DXZ_DOC=OFF -DXZ_THREADS=no -DXZ_ENCODERS= -DXZ_SANDBOX=no
+  -DXZ_NLS=OFF -DENABLE_NLS=OFF -DXZ_DOC=OFF -DXZ_THREADS=no -DXZ_ENCODERS= -DXZ_SANDBOX=no
 cmake --build "$work/xz-build" -j "$jobs"
 cmake --install "$work/xz-build"
 $cmake_cmd -S "$work/libarchive-3.8.10" -B "$work/libarchive-build" $tc $common \

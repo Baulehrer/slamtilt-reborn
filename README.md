@@ -37,6 +37,9 @@ All packages are on the [releases page](../../releases).
 The programs are not signed, so Windows and macOS warn about them. On Windows choose **More info**, then **Run anyway**;
 on macOS allow the program under **System Settings → Privacy & Security**.
 
+The browser version needs no installation and no server: open the file and play. Settings, saved games and imported files
+stay in your browser, nothing is uploaded.
+
 ## Your game files
 
 Original game data is **not included**. You need one of these:
@@ -84,5 +87,7 @@ covered by the licence. Libraries keep their own free licences, see [LICENSES](L
 ## More Reborn ports
 
 [Enemy Reborn](https://github.com/Baulehrer/enemy-reborn) ·
+[Hillsea Lido Reborn](https://github.com/Baulehrer/hillsea-lido-reborn) ·
 [Pinkie Reborn](https://github.com/Baulehrer/pinkie-reborn) ·
+[Universal Warrior Reborn](https://github.com/Baulehrer/universal-warrior-reborn) ·
 [Reborn Kit](https://github.com/Baulehrer/reborn-kit)
